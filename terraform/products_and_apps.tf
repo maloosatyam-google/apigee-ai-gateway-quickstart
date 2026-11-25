@@ -25,7 +25,8 @@ resource "terraform_data" "ai_gateway_product" {
   }
 
   provisioner "local-exec" {
-    command = <<-EOT
+    interpreter = ["bash", "-c"]
+    command     = <<-EOT
       set -euo pipefail
       TMP_RESP="$(mktemp)"
       trap 'rm -f "$TMP_RESP"' EXIT
@@ -73,8 +74,9 @@ resource "terraform_data" "ai_gateway_product" {
   }
 
   provisioner "local-exec" {
-    when    = destroy
-    command = <<-EOT
+    when        = destroy
+    interpreter = ["bash", "-c"]
+    command     = <<-EOT
       TOKEN="$${GOOGLE_OAUTH_ACCESS_TOKEN:-$(gcloud auth print-access-token 2>/dev/null || gcloud auth application-default print-access-token 2>/dev/null || true)}"
       if [ -n "$TOKEN" ]; then
         curl -s -X DELETE -H "Authorization: Bearer $TOKEN" \

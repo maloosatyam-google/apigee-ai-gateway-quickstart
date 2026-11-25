@@ -4,7 +4,7 @@
 resource "google_apigee_data_collector" "model_name" {
   org_id            = google_apigee_organization.org.id
   data_collector_id = "dc_model_name"
-  description       = "LLM target model name (e.g., gemini-3.6-flash)"
+  description       = "LLM target model name (e.g., gemini-3.5-flash)"
   type              = "STRING"
 }
 
@@ -49,7 +49,8 @@ resource "terraform_data" "llm_consumption_report" {
   }
 
   provisioner "local-exec" {
-    command = <<-EOT
+    interpreter = ["bash", "-c"]
+    command     = <<-EOT
       set -euo pipefail
       TMP_LIST="$(mktemp)"
       TMP_BODY="$(mktemp)"
@@ -69,8 +70,9 @@ resource "terraform_data" "llm_consumption_report" {
   }
 
   provisioner "local-exec" {
-    when    = destroy
-    command = <<-EOT
+    when        = destroy
+    interpreter = ["bash", "-c"]
+    command     = <<-EOT
       TMP_LIST="$(mktemp)"
       trap 'rm -f "$TMP_LIST"' EXIT
       TOKEN="$${GOOGLE_OAUTH_ACCESS_TOKEN:-$(gcloud auth print-access-token 2>/dev/null || gcloud auth application-default print-access-token 2>/dev/null || true)}"

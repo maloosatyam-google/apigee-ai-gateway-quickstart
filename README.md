@@ -45,7 +45,7 @@ flowchart LR
 - [Terraform](https://developer.hashicorp.com/terraform/install) `>= 1.5`
 - [Google Cloud CLI (`gcloud`)](https://cloud.google.com/sdk/docs/install) authenticated (`gcloud auth application-default login` and `gcloud auth login`)
 - A GCP Project with billing enabled and Owner / Editor + IAM Admin permissions
-- `curl` and `python3`
+- `bash` (macOS/Linux default; Git Bash or WSL on Windows), `curl`, and `python3`
 
 ## Quickstart
 
@@ -83,7 +83,7 @@ flowchart LR
 
 ```bash
 curl -sS -X POST \
-  "$(terraform -chdir=terraform output -raw gateway_url)/models/gemini-3.6-flash:generateContent" \
+  "$(terraform -chdir=terraform output -raw gateway_url)/models/gemini-3.5-flash:generateContent" \
   -H "Content-Type: application/json" \
   -H "x-apikey: $(terraform -chdir=terraform output -raw api_key)" \
   -d '{
@@ -97,7 +97,7 @@ curl -sS -X POST \
 
 ```bash
 curl -N -sS -X POST \
-  "$(terraform -chdir=terraform output -raw gateway_url)/models/gemini-3.6-flash:streamGenerateContent?alt=sse" \
+  "$(terraform -chdir=terraform output -raw gateway_url)/models/gemini-3.5-flash:streamGenerateContent?alt=sse" \
   -H "Content-Type: application/json" \
   -H "x-apikey: $(terraform -chdir=terraform output -raw api_key)" \
   -d '{
