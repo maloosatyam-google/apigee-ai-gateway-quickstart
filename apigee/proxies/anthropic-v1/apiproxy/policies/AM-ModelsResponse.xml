@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<AssignMessage async="false" continueOnError="false" enabled="true" name="AM-ModelsResponse">
+  <DisplayName>AM-ModelsResponse</DisplayName>
+  <Set>
+    <Headers>
+      <Header name="Content-Type">application/json</Header>
+    </Headers>
+    <Payload contentType="application/json">{
+  "data": [
+    {
+      "id": "__ANTHROPIC_DEFAULT_MODEL__",
+      "display_name": "Anthropic Claude (__ANTHROPIC_DEFAULT_MODEL__)",
+      "type": "model"
+    }
+  ],
+  "has_more": false,
+  "first_id": "__ANTHROPIC_DEFAULT_MODEL__",
+  "last_id": "__ANTHROPIC_DEFAULT_MODEL__"
+}</Payload>
+    <StatusCode>200</StatusCode>
+    <ReasonPhrase>OK</ReasonPhrase>
+  </Set>
+  <IgnoreUnresolvedVariables>true</IgnoreUnresolvedVariables>
+  <AssignTo createNew="false" transport="http" type="response"/>
+</AssignMessage>

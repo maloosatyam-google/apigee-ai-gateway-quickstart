@@ -1,39 +1,79 @@
 locals {
-  proxy_src_dir   = "${path.module}/../apigee/proxies/ai-gateway-v1/apiproxy"
-  proxy_build_dir = "${path.module}/.build/ai-gateway-v1"
-  proxy_files     = fileset(local.proxy_src_dir, "**")
+  proxies = {
+    vertex_ai = {
+      name      = "vertex-ai-v1"
+      src_dir   = "${path.module}/../apigee/proxies/vertex-ai-v1/apiproxy"
+      build_dir = "${path.module}/.build/vertex-ai-v1"
+    }
+    anthropic = {
+      name      = "anthropic-v1"
+      src_dir   = "${path.module}/../apigee/proxies/anthropic-v1/apiproxy"
+      build_dir = "${path.module}/.build/anthropic-v1"
+    }
+  }
+
+  vertex_proxy_files    = fileset(local.proxies.vertex_ai.src_dir, "**")
+  anthropic_proxy_files = fileset(local.proxies.anthropic.src_dir, "**")
+
+  proxy_env_deployments = merge([
+    for p_key, p in local.proxies : {
+      for env_name, _ in var.environments : "${p.name}/${env_name}" => {
+        proxy_key = p_key
+        env_name  = env_name
+      }
+    }
+  ]...)
 }
 
-resource "local_file" "proxy_files" {
-  for_each = local.proxy_files
-  filename = "${local.proxy_build_dir}/apiproxy/${each.value}"
+resource "local_file" "vertex_proxy_files" {
+  for_each = local.vertex_proxy_files
+  filename = "${local.proxies.vertex_ai.build_dir}/apiproxy/${each.value}"
   content = replace(
-    replace(file("${local.proxy_src_dir}/${each.value}"), "__GCP_PROJECT_ID__", var.project_id),
+    replace(file("${local.proxies.vertex_ai.src_dir}/${each.value}"), "__GCP_PROJECT_ID__", var.project_id),
     "__GCP_REGION__",
     var.region
   )
 }
 
-data "archive_file" "ai_gateway_proxy" {
+resource "local_file" "anthropic_proxy_files" {
+  for_each = local.anthropic_proxy_files
+  filename = "${local.proxies.anthropic.build_dir}/apiproxy/${each.value}"
+  content = replace(
+    replace(
+      replace(file("${local.proxies.anthropic.src_dir}/${each.value}"), "__GCP_PROJECT_ID__", var.project_id),
+      "__GCP_REGION__",
+      var.region
+    ),
+    "__ANTHROPIC_DEFAULT_MODEL__",
+    var.anthropic_model
+  )
+}
+
+data "archive_file" "proxy_bundles" {
+  for_each    = local.proxies
   type        = "zip"
-  source_dir  = local.proxy_build_dir
-  output_path = "${path.module}/.build/ai-gateway-v1.zip"
-  depends_on  = [local_file.proxy_files]
+  source_dir  = each.value.build_dir
+  output_path = "${path.module}/.build/${each.value.name}.zip"
+  depends_on = [
+    local_file.vertex_proxy_files,
+    local_file.anthropic_proxy_files,
+  ]
 }
 
-resource "google_apigee_api" "ai_gateway" {
+resource "google_apigee_api" "proxies" {
+  for_each       = local.proxies
   org_id         = google_apigee_organization.org.name
-  name           = "ai-gateway-v1"
-  config_bundle  = data.archive_file.ai_gateway_proxy.output_path
-  detect_md5hash = data.archive_file.ai_gateway_proxy.output_md5
+  name           = each.value.name
+  config_bundle  = data.archive_file.proxy_bundles[each.key].output_path
+  detect_md5hash = data.archive_file.proxy_bundles[each.key].output_md5
 }
 
-resource "google_apigee_api_deployment" "ai_gateway" {
-  for_each        = var.environments
+resource "google_apigee_api_deployment" "proxies" {
+  for_each        = local.proxy_env_deployments
   org_id          = google_apigee_organization.org.name
-  environment     = google_apigee_environment.env[each.key].name
-  proxy_id        = google_apigee_api.ai_gateway.name
-  revision        = google_apigee_api.ai_gateway.latest_revision_id
+  environment     = google_apigee_environment.env[each.value.env_name].name
+  proxy_id        = google_apigee_api.proxies[each.value.proxy_key].name
+  revision        = google_apigee_api.proxies[each.value.proxy_key].latest_revision_id
   service_account = google_service_account.apigee_proxy.email
 
   depends_on = [

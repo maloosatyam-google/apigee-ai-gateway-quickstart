@@ -76,7 +76,7 @@ variable "psc_subnet_cidr" {
 }
 
 # -----------------------------------------------------------------------------
-# Service Account, Model Armor, Product, Developer & App
+# Service Account, Models, Quotas, Products, Developer & App
 # -----------------------------------------------------------------------------
 variable "proxy_sa_id" {
   description = "Account ID for the dedicated Apigee proxy runtime Service Account."
@@ -85,9 +85,15 @@ variable "proxy_sa_id" {
 }
 
 variable "gemini_model" {
-  description = "Vertex AI Gemini model ID allowed by the API Product and LLM Token Quota."
+  description = "Vertex AI Gemini model ID allowed by vertex-ai-product and LLM Token Quota."
   type        = string
   default     = "gemini-3.5-flash"
+}
+
+variable "anthropic_model" {
+  description = "Anthropic Claude model ID on Vertex AI allowed by anthropic-product and LLM Token Quota (e.g., claude-haiku-4-5, claude-sonnet-4-5)."
+  type        = string
+  default     = "claude-haiku-4-5"
 }
 
 variable "llm_token_quota_limit" {
@@ -108,10 +114,16 @@ variable "llm_token_quota_time_unit" {
   default     = "minute"
 }
 
-variable "api_product_name" {
-  description = "Name of the Apigee API Product with LLM Token Quota."
+variable "vertex_api_product_name" {
+  description = "Name of the Apigee API Product for vertex-ai-v1."
   type        = string
-  default     = "ai-gateway-product"
+  default     = "vertex-ai-product"
+}
+
+variable "anthropic_api_product_name" {
+  description = "Name of the Apigee API Product for anthropic-v1."
+  type        = string
+  default     = "anthropic-product"
 }
 
 variable "developer_email" {

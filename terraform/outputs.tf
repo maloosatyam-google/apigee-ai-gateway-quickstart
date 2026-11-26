@@ -9,7 +9,7 @@ output "apigee_environment" {
 }
 
 output "apigee_sa_email" {
-  description = "Dedicated Service Account used by the ai-gateway-v1 proxy."
+  description = "Dedicated Service Account used by vertex-ai-v1 and anthropic-v1."
   value       = google_service_account.apigee_proxy.email
 }
 
@@ -28,14 +28,24 @@ output "gemini_model" {
   value       = var.gemini_model
 }
 
+output "anthropic_model" {
+  description = "Configured Anthropic Claude model ID on Vertex AI."
+  value       = var.anthropic_model
+}
+
 output "gateway_host" {
   description = "Hostname for the primary Apigee environment group."
   value       = local.hostnames[local.env_group_of[local.primary_env]][0]
 }
 
-output "gateway_url" {
-  description = "Base URL for the deployed AI Gateway proxy."
-  value       = "https://${local.hostnames[local.env_group_of[local.primary_env]][0]}/ai/v1"
+output "vertex_gateway_url" {
+  description = "Base URL for the deployed vertex-ai-v1 proxy."
+  value       = "https://${local.hostnames[local.env_group_of[local.primary_env]][0]}/vertex/v1"
+}
+
+output "anthropic_gateway_url" {
+  description = "Base URL for the deployed anthropic-v1 proxy."
+  value       = "https://${local.hostnames[local.env_group_of[local.primary_env]][0]}/anthropic/v1"
 }
 
 output "ingress_ip" {
@@ -44,7 +54,7 @@ output "ingress_ip" {
 }
 
 output "api_key" {
-  description = "Consumer key for the sample developer app."
+  description = "Consumer key for the sample developer app (entitled to both vertex-ai-product and anthropic-product)."
   value       = google_apigee_developer_app.ai_app.credentials[0].consumer_key
   sensitive   = true
 }
@@ -59,13 +69,24 @@ output "custom_report_display_name" {
   value       = "LLM Token Consumption Report"
 }
 
-output "smoke_test_command" {
-  description = "Sample curl command to test the AI Gateway."
+output "smoke_test_vertex_command" {
+  description = "Sample curl command to test the Vertex AI Gemini gateway (vertex-ai-v1)."
   value       = <<-EOT
     curl -sS -X POST \
-      "https://${local.hostnames[local.env_group_of[local.primary_env]][0]}/ai/v1/models/${var.gemini_model}:generateContent" \
+      "https://${local.hostnames[local.env_group_of[local.primary_env]][0]}/vertex/v1/models/${var.gemini_model}:generateContent" \
       -H "Content-Type: application/json" \
       -H "x-apikey: $(terraform -chdir=terraform output -raw api_key)" \
       -d '{"contents":[{"role":"user","parts":[{"text":"Explain Apigee AI Gateway in one sentence."}]}]}'
+  EOT
+}
+
+output "smoke_test_anthropic_command" {
+  description = "Sample curl command to test the Anthropic Claude gateway (anthropic-v1)."
+  value       = <<-EOT
+    curl -sS -X POST \
+      "https://${local.hostnames[local.env_group_of[local.primary_env]][0]}/anthropic/v1/messages" \
+      -H "Content-Type: application/json" \
+      -H "x-api-key: $(terraform -chdir=terraform output -raw api_key)" \
+      -d '{"model":"${var.anthropic_model}","max_tokens":128,"messages":[{"role":"user","content":"Explain Apigee AI Gateway in one sentence."}]}'
   EOT
 }

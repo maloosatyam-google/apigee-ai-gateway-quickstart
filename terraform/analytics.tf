@@ -4,7 +4,7 @@
 resource "google_apigee_data_collector" "model_name" {
   org_id            = google_apigee_organization.org.id
   data_collector_id = "dc_model_name"
-  description       = "LLM target model name (e.g., gemini-3.5-flash)"
+  description       = "LLM target model name across Vertex AI Gemini and Anthropic Claude (e.g., gemini-3.5-flash, claude-haiku-4-5)"
   type              = "STRING"
 }
 

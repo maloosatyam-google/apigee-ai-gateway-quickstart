@@ -8,8 +8,9 @@ billing_type = "PAYG"
 # internal = Internal PSC endpoint
 routing = "external"
 
-# Vertex AI Gemini model & LLM Token Quota
+# Vertex AI Gemini & Anthropic Claude models + LLM Token Quota
 gemini_model              = "gemini-3.5-flash"
+anthropic_model           = "claude-haiku-4-5"
 llm_token_quota_limit     = 1000
 llm_token_quota_interval  = 1
 llm_token_quota_time_unit = "minute"

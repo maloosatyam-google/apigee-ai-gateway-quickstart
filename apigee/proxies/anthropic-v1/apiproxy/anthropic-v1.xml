@@ -1,15 +1,18 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<APIProxy revision="1" name="ai-gateway-v1">
-  <DisplayName>AI Gateway v1 (Vertex AI Gemini)</DisplayName>
-  <Description>Apigee AI Gateway for Vertex AI Gemini with API Key verification, Spike Arrest, LLM Token Quota, Model Armor (buffered + SSE ContinuousScan), Data Capture, and Cloud Logging.</Description>
+<APIProxy revision="1" name="anthropic-v1">
+  <DisplayName>Anthropic Claude Gateway v1 (Vertex AI)</DisplayName>
+  <Description>Apigee AI Gateway for Anthropic Claude on Vertex AI (/anthropic/v1) supporting Messages API and rawPredict/streamRawPredict with API Key verification, Spike Arrest, LLM Token Quota, Model Armor (buffered + SSE ContinuousScan), shared Data Collectors, and Cloud Logging.</Description>
   <Policies>
+    <Policy>AM-ModelsResponse</Policy>
     <Policy>AM-RemoveAuthorization</Policy>
-    <Policy>AM-RouteGeminiTarget</Policy>
+    <Policy>AM-RouteClaudeTarget</Policy>
     <Policy>AM-SetResponseHeaders</Policy>
     <Policy>DC-FaultAnalytics</Policy>
     <Policy>DC-ModelAnalytics</Policy>
+    <Policy>EV-ExtractAPIKey</Policy>
     <Policy>EV-ModelResponse</Policy>
     <Policy>EV-RequestDetails</Policy>
+    <Policy>JS-ExtractClaudeUsage</Policy>
     <Policy>JS-ExtractPromptAndModel</Policy>
     <Policy>JS-ProcessStreamEvent</Policy>
     <Policy>LTQ-TokenCount</Policy>
@@ -27,11 +30,12 @@
     <ProxyEndpoint>default</ProxyEndpoint>
   </ProxyEndpoints>
   <Resources>
+    <Resource>jsc://ExtractClaudeUsage.js</Resource>
     <Resource>jsc://ExtractPromptAndModel.js</Resource>
     <Resource>jsc://ProcessStreamEvent.js</Resource>
   </Resources>
   <TargetEndpoints>
-    <TargetEndpoint>gemini-vertex-stream-target</TargetEndpoint>
-    <TargetEndpoint>gemini-vertex-target</TargetEndpoint>
+    <TargetEndpoint>claude-vertex-stream-target</TargetEndpoint>
+    <TargetEndpoint>claude-vertex-target</TargetEndpoint>
   </TargetEndpoints>
 </APIProxy>

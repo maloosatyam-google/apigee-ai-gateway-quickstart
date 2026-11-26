@@ -2,7 +2,7 @@
 resource "google_service_account" "apigee_proxy" {
   account_id   = var.proxy_sa_id
   display_name = "Apigee AI Gateway Proxy Runtime SA"
-  description  = "Used by the ai-gateway-v1 Apigee proxy to call Vertex AI, Model Armor, and Cloud Logging."
+  description  = "Used by the vertex-ai-v1 and anthropic-v1 Apigee proxies to call Vertex AI, Model Armor, and Cloud Logging."
   depends_on   = [google_project_service.apis]
 }
 

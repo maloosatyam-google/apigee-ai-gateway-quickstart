@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<APIProxy revision="1" name="vertex-ai-v1">
+  <DisplayName>Vertex AI Gemini Gateway v1</DisplayName>
+  <Description>Apigee AI Gateway for Vertex AI Gemini (/vertex/v1) with API Key verification, Spike Arrest, LLM Token Quota, Model Armor (buffered + SSE ContinuousScan), Data Capture, and Cloud Logging.</Description>
+  <Policies>
+    <Policy>AM-RemoveAuthorization</Policy>
+    <Policy>AM-RouteGeminiTarget</Policy>
+    <Policy>AM-SetResponseHeaders</Policy>
+    <Policy>DC-FaultAnalytics</Policy>
+    <Policy>DC-ModelAnalytics</Policy>
+    <Policy>EV-ExtractAPIKey</Policy>
+    <Policy>EV-ModelResponse</Policy>
+    <Policy>EV-RequestDetails</Policy>
+    <Policy>JS-ExtractPromptAndModel</Policy>
+    <Policy>JS-ProcessStreamEvent</Policy>
+    <Policy>LTQ-TokenCount</Policy>
+    <Policy>LTQ-TokenCountSSE</Policy>
+    <Policy>LTQ-TokenEnforce</Policy>
+    <Policy>ML-CloudLogging</Policy>
+    <Policy>RF-UnsupportedPath</Policy>
+    <Policy>SA-SpikeArrest</Policy>
+    <Policy>SMR-SanitizeModelResponse</Policy>
+    <Policy>SMR-SanitizeModelResponseSSE</Policy>
+    <Policy>SUP-UserPrompt</Policy>
+    <Policy>VA-VerifyAPIKey</Policy>
+  </Policies>
+  <ProxyEndpoints>
+    <ProxyEndpoint>default</ProxyEndpoint>
+  </ProxyEndpoints>
+  <Resources>
+    <Resource>jsc://ExtractPromptAndModel.js</Resource>
+    <Resource>jsc://ProcessStreamEvent.js</Resource>
+  </Resources>
+  <TargetEndpoints>
+    <TargetEndpoint>gemini-vertex-stream-target</TargetEndpoint>
+    <TargetEndpoint>gemini-vertex-target</TargetEndpoint>
+  </TargetEndpoints>
+</APIProxy>

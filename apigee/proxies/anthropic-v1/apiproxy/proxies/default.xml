@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<ProxyEndpoint name="default">
+  <PreFlow name="PreFlow">
+    <Request>
+      <Step>
+        <Name>EV-ExtractAPIKey</Name>
+      </Step>
+      <Step>
+        <Name>VA-VerifyAPIKey</Name>
+      </Step>
+      <Step>
+        <Name>SA-SpikeArrest</Name>
+      </Step>
+      <Step>
+        <Name>EV-RequestDetails</Name>
+        <Condition>request.verb == "POST"</Condition>
+      </Step>
+      <Step>
+        <Name>JS-ExtractPromptAndModel</Name>
+        <Condition>request.verb == "POST"</Condition>
+      </Step>
+      <Step>
+        <Name>SUP-UserPrompt</Name>
+        <Condition>(request.verb == "POST") and (flow.is_count_tokens != "true") and (flow.userPrompt != null) and (flow.userPrompt != "")</Condition>
+      </Step>
+      <Step>
+        <Name>LTQ-TokenEnforce</Name>
+        <Condition>(request.verb == "POST") and (flow.is_count_tokens != "true")</Condition>
+      </Step>
+      <Step>
+        <Name>AM-RemoveAuthorization</Name>
+      </Step>
+    </Request>
+    <Response/>
+  </PreFlow>
+  <Flows>
+    <Flow name="ListModels">
+      <Description>Anthropic /models and /v1/models discovery endpoint</Description>
+      <Request/>
+      <Response>
+        <Step>
+          <Name>AM-ModelsResponse</Name>
+        </Step>
+      </Response>
+      <Condition>(request.verb == "GET") and (proxy.pathsuffix JavaRegex "^(/v1)?/models$")</Condition>
+    </Flow>
+    <Flow name="ClaudeMessagesAndPredict">
+      <Description>Anthropic Messages API (/messages, /v1/messages) and Vertex AI Claude (:rawPredict, :streamRawPredict, :countTokens)</Description>
+      <Request/>
+      <Response/>
+      <Condition>(request.verb == "POST") and ((proxy.pathsuffix JavaRegex "^(/v1)?/messages(/count_tokens)?$") or (proxy.pathsuffix JavaRegex "^((/v1)?/projects/[^/]+/locations/[^/]+/publishers/anthropic)?/models/[A-Za-z0-9.\-@]+:(rawPredict|streamRawPredict|countTokens)$"))</Condition>
+    </Flow>
+    <Flow name="UnsupportedPath">
+      <Description>Reject unsupported paths or HTTP methods with 404</Description>
+      <Request>
+        <Step>
+          <Name>RF-UnsupportedPath</Name>
+        </Step>
+      </Request>
+      <Response/>
+    </Flow>
+  </Flows>
+  <PostFlow name="PostFlow">
+    <Request/>
+    <Response>
+      <Step>
+        <Name>EV-ModelResponse</Name>
+        <Condition>(request.verb == "POST") and (response.status.code = 200) and (flow.is_streaming != "true") and (flow.is_count_tokens != "true")</Condition>
+      </Step>
+      <Step>
+        <Name>JS-ExtractClaudeUsage</Name>
+        <Condition>(request.verb == "POST") and (response.status.code = 200) and (flow.is_streaming != "true") and (flow.is_count_tokens != "true")</Condition>
+      </Step>
+      <Step>
+        <Name>LTQ-TokenCount</Name>
+        <Condition>(request.verb == "POST") and (response.status.code = 200) and (flow.is_streaming != "true") and (flow.is_count_tokens != "true")</Condition>
+      </Step>
+      <Step>
+        <Name>SMR-SanitizeModelResponse</Name>
+        <Condition>(request.verb == "POST") and (response.status.code = 200) and (flow.is_streaming != "true") and (flow.is_count_tokens != "true") and (flow.responseText != null) and (flow.responseText != "")</Condition>
+      </Step>
+      <Step>
+        <Name>DC-ModelAnalytics</Name>
+        <Condition>(request.verb == "POST") and (response.status.code = 200) and (flow.is_streaming != "true") and (flow.is_count_tokens != "true")</Condition>
+      </Step>
+      <Step>
+        <Name>AM-SetResponseHeaders</Name>
+        <Condition>(request.verb == "POST") and (flow.is_streaming != "true")</Condition>
+      </Step>
+    </Response>
+  </PostFlow>
+  <PostClientFlow>
+    <Response>
+      <Step>
+        <Name>ML-CloudLogging</Name>
+      </Step>
+    </Response>
+  </PostClientFlow>
+  <DefaultFaultRule name="attribute-fault-analytics">
+    <AlwaysEnforce>true</AlwaysEnforce>
+    <Step>
+      <Name>DC-FaultAnalytics</Name>
+    </Step>
+  </DefaultFaultRule>
+  <HTTPProxyConnection>
+    <BasePath>/anthropic/v1</BasePath>
+    <Properties>
+      <Property name="io.timeout.millis">300000</Property>
+    </Properties>
+  </HTTPProxyConnection>
+  <RouteRule name="models-list">
+    <Condition>(request.verb == "GET") and (proxy.pathsuffix JavaRegex "^(/v1)?/models$")</Condition>
+  </RouteRule>
+  <RouteRule name="claude-stream-target">
+    <Condition>flow.is_streaming == "true"</Condition>
+    <TargetEndpoint>claude-vertex-stream-target</TargetEndpoint>
+  </RouteRule>
+  <RouteRule name="claude-target">
+    <TargetEndpoint>claude-vertex-target</TargetEndpoint>
+  </RouteRule>
+</ProxyEndpoint>

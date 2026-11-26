@@ -10,7 +10,7 @@
   "error": {
     "code": 404,
     "status": "NOT_FOUND",
-    "message": "Unsupported path or method. Expected POST /ai/v1/models/{model}:generateContent or :streamGenerateContent."
+    "message": "Unsupported path or method. Expected POST /anthropic/v1/messages (or /v1/messages) or POST /anthropic/v1/models/{model}:rawPredict (:streamRawPredict)."
   }
 }</Payload>
       <StatusCode>404</StatusCode>

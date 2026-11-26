@@ -3,6 +3,9 @@
   <PreFlow name="PreFlow">
     <Request>
       <Step>
+        <Name>EV-ExtractAPIKey</Name>
+      </Step>
+      <Step>
         <Name>VA-VerifyAPIKey</Name>
       </Step>
       <Step>
@@ -82,7 +85,7 @@
     </Step>
   </DefaultFaultRule>
   <HTTPProxyConnection>
-    <BasePath>/ai/v1</BasePath>
+    <BasePath>/vertex/v1</BasePath>
     <Properties>
       <Property name="io.timeout.millis">300000</Property>
     </Properties>
