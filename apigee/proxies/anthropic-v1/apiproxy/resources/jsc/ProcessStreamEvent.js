@@ -1,4 +1,4 @@
-// Processes Anthropic SSE chunks (message_start, message_delta) inside TargetEndpoint EventFlow (ES5/Rhino)
+// Processes Anthropic SSE chunks (message_start, content_block_delta, message_delta) inside TargetEndpoint EventFlow (ES5/Rhino)
 context.setVariable("flow.stream_done", "false");
 
 try {
@@ -31,6 +31,14 @@ try {
         context.setVariable("flow.saved_stream_prompt_tokens", String(inTok));
         if (u.output_tokens !== undefined) {
           context.setVariable("flow.saved_stream_candidates_tokens", String(u.output_tokens));
+        }
+      } else if (evType === "content_block_delta" && ev.delta && ev.delta.text) {
+        var prev = context.getVariable("flow.responseText") || "";
+        if (prev.length < 8192) {
+          var nextText = (prev + ev.delta.text).substring(0, 8192);
+          context.setVariable("flow.responseText", nextText);
+          context.setVariable("flow.logResponse", nextText);
+          context.setVariable("flow.responseContent", nextText);
         }
       } else if (evType === "message_delta") {
         if (ev.usage && ev.usage.output_tokens !== undefined) {

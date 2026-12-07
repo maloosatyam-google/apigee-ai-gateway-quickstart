@@ -5,6 +5,7 @@ try {
   var rawContent = context.getVariable("response.event.current.content") || "";
   if (rawContent) {
     var lines = String(rawContent).split(/\r?\n/);
+    var chunkText = "";
     var isFinished = false;
 
     for (var l = 0; l < lines.length; l++) {
@@ -29,6 +30,14 @@ try {
 
       if (parsed.candidates && Array.isArray(parsed.candidates) && parsed.candidates.length > 0) {
         var cand = parsed.candidates[0];
+        if (cand && cand.content && cand.content.parts && Array.isArray(cand.content.parts)) {
+          for (var p = 0; p < cand.content.parts.length; p++) {
+            var part = cand.content.parts[p];
+            if (part && part.text && part.thought !== true) {
+              chunkText += part.text;
+            }
+          }
+        }
         if (cand && cand.finishReason) {
           isFinished = true;
         }
@@ -45,6 +54,16 @@ try {
           context.setVariable("flow.thoughtsTokenCount", String(thTok));
           context.setVariable("flow.totalTokenCount", String(tTok));
         }
+      }
+    }
+
+    if (chunkText) {
+      var prev = context.getVariable("flow.responseText") || "";
+      if (prev.length < 8192) {
+        var nextText = (prev + chunkText).substring(0, 8192);
+        context.setVariable("flow.responseText", nextText);
+        context.setVariable("flow.logResponse", nextText);
+        context.setVariable("flow.responseContent", nextText);
       }
     }
 

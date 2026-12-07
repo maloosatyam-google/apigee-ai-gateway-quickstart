@@ -3,6 +3,9 @@
   <PreFlow name="PreFlow">
     <Request>
       <Step>
+        <Name>AM-CaptureRequestContext</Name>
+      </Step>
+      <Step>
         <Name>EV-ExtractAPIKey</Name>
       </Step>
       <Step>
@@ -35,7 +38,7 @@
       <Description>Vertex AI Gemini generateContent and streamGenerateContent</Description>
       <Request/>
       <Response/>
-      <Condition>(request.verb == "POST") and ((proxy.pathsuffix MatchesPath "/models/*") or (proxy.pathsuffix JavaRegex "^/models/.*"))</Condition>
+      <Condition>(request.verb == "POST") and (proxy.pathsuffix JavaRegex "^/models/.*")</Condition>
     </Flow>
     <Flow name="UnsupportedPath">
       <Description>Reject unsupported paths or HTTP methods with 404</Description>
@@ -68,6 +71,7 @@
       </Step>
       <Step>
         <Name>AM-SetResponseHeaders</Name>
+        <Condition>flow.is_streaming != "true"</Condition>
       </Step>
     </Response>
   </PostFlow>
@@ -80,6 +84,9 @@
   </PostClientFlow>
   <DefaultFaultRule name="attribute-fault-analytics">
     <AlwaysEnforce>true</AlwaysEnforce>
+    <Step>
+      <Name>AM-CaptureFaultContext</Name>
+    </Step>
     <Step>
       <Name>DC-FaultAnalytics</Name>
     </Step>

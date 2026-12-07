@@ -5,6 +5,7 @@ var isStreaming = /:streamGenerateContent$/i.test(pathSuffix) || altParam === "s
 
 context.setVariable("flow.is_streaming", isStreaming ? "true" : "false");
 context.setVariable("flow.gemini_method", isStreaming ? "streamGenerateContent?alt=sse" : "generateContent");
+context.setVariable("flow.target_provider", "google");
 
 var extractedModel = context.getVariable("flow.model");
 if (extractedModel) {
@@ -14,6 +15,10 @@ if (extractedModel) {
 }
 
 var reqContent = context.getVariable("request.content") || "";
+if (reqContent && !context.getVariable("flow.requestContent")) {
+  context.setVariable("flow.requestContent", String(reqContent));
+}
+
 if (reqContent) {
   try {
     var payload = JSON.parse(reqContent);

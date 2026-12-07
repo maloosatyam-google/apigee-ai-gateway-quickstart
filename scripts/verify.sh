@@ -231,16 +231,16 @@ fi
 
 LOG_COUNT=0
 for attempt in 1 2 3 4; do
-  LOG_COUNT=$(gcloud logging read "logName=\"projects/${ORG}/logs/apigee\"" --project="${ORG}" --limit=5 --format="value(timestamp)" 2>/dev/null | wc -l | tr -d ' ')
+  LOG_COUNT=$(gcloud logging read "logName=\"projects/${ORG}/logs/apigee\" AND jsonPayload.userEmail!=\"\" AND jsonPayload.request!=\"\"" --project="${ORG}" --limit=5 --format="value(timestamp)" 2>/dev/null | wc -l | tr -d ' ')
   if [ "${LOG_COUNT:-0}" -gt 0 ]; then
     break
   fi
   sleep 5
 done
 if [ "${LOG_COUNT:-0}" -gt 0 ]; then
-  pass "Found ${LOG_COUNT} MessageLogging entries in Cloud Logging"
+  pass "Found ${LOG_COUNT} MessageLogging entries in Cloud Logging with userEmail and request/response payloads"
 else
-  fail "No MessageLogging entries found in projects/${ORG}/logs/apigee after 20s"
+  fail "No MessageLogging entries with userEmail/request found in projects/${ORG}/logs/apigee after 20s"
 fi
 
 log "Verification Complete: ${PASS} passed, ${FAIL} failed"

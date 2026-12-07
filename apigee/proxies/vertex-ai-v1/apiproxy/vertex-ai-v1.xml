@@ -3,6 +3,8 @@
   <DisplayName>Vertex AI Gemini Gateway v1</DisplayName>
   <Description>Apigee AI Gateway for Vertex AI Gemini (/vertex/v1) with API Key verification, Spike Arrest, LLM Token Quota, Model Armor (buffered + SSE ContinuousScan), Data Capture, and Cloud Logging.</Description>
   <Policies>
+    <Policy>AM-CaptureFaultContext</Policy>
+    <Policy>AM-CaptureRequestContext</Policy>
     <Policy>AM-RemoveAuthorization</Policy>
     <Policy>AM-RouteGeminiTarget</Policy>
     <Policy>AM-SetResponseHeaders</Policy>

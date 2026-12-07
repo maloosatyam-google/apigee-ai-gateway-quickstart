@@ -3,6 +3,9 @@
   <PreFlow name="PreFlow">
     <Request>
       <Step>
+        <Name>AM-CaptureRequestContext</Name>
+      </Step>
+      <Step>
         <Name>EV-ExtractAPIKey</Name>
       </Step>
       <Step>
@@ -44,11 +47,29 @@
       </Response>
       <Condition>(request.verb == "GET") and (proxy.pathsuffix JavaRegex "^(/v1)?/models$")</Condition>
     </Flow>
-    <Flow name="ClaudeMessagesAndPredict">
-      <Description>Anthropic Messages API (/messages, /v1/messages) and Vertex AI Claude (:rawPredict, :streamRawPredict, :countTokens)</Description>
+    <Flow name="ClaudeMessages">
+      <Description>Anthropic Messages API (/messages, /v1/messages, /count_tokens)</Description>
       <Request/>
       <Response/>
-      <Condition>(request.verb == "POST") and ((proxy.pathsuffix JavaRegex "^(/v1)?/messages(/count_tokens)?$") or (proxy.pathsuffix JavaRegex "^((/v1)?/projects/[^/]+/locations/[^/]+/publishers/anthropic)?/models/[A-Za-z0-9.\-@]+:(rawPredict|streamRawPredict|countTokens)$"))</Condition>
+      <Condition>(request.verb == "POST") and (proxy.pathsuffix JavaRegex "^(/v1)?/messages(/count_tokens)?$")</Condition>
+    </Flow>
+    <Flow name="ClaudeRawPredict">
+      <Description>Vertex AI Claude buffered (:rawPredict)</Description>
+      <Request/>
+      <Response/>
+      <Condition>(request.verb == "POST") and (proxy.pathsuffix JavaRegex "^((/v1)?/projects/[^/]+/locations/[^/]+/publishers/anthropic)?/models/[A-Za-z0-9.\-@]+:rawPredict$")</Condition>
+    </Flow>
+    <Flow name="ClaudeStreamRawPredict">
+      <Description>Vertex AI Claude SSE streaming (:streamRawPredict)</Description>
+      <Request/>
+      <Response/>
+      <Condition>(request.verb == "POST") and (proxy.pathsuffix JavaRegex "^((/v1)?/projects/[^/]+/locations/[^/]+/publishers/anthropic)?/models/[A-Za-z0-9.\-@]+:streamRawPredict$")</Condition>
+    </Flow>
+    <Flow name="ClaudeCountTokens">
+      <Description>Vertex AI Claude token counting (:countTokens)</Description>
+      <Request/>
+      <Response/>
+      <Condition>(request.verb == "POST") and (proxy.pathsuffix JavaRegex "^((/v1)?/projects/[^/]+/locations/[^/]+/publishers/anthropic)?/models/[A-Za-z0-9.\-@]+:countTokens$")</Condition>
     </Flow>
     <Flow name="UnsupportedPath">
       <Description>Reject unsupported paths or HTTP methods with 404</Description>
@@ -98,6 +119,9 @@
   </PostClientFlow>
   <DefaultFaultRule name="attribute-fault-analytics">
     <AlwaysEnforce>true</AlwaysEnforce>
+    <Step>
+      <Name>AM-CaptureFaultContext</Name>
+    </Step>
     <Step>
       <Name>DC-FaultAnalytics</Name>
     </Step>

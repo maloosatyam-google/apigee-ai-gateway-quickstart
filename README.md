@@ -20,7 +20,7 @@ flowchart LR
         Target --> SMR["5. Model Armor<br/>SanitizeModelResponse<br/>(Buffered + SSE ContinuousScan)"]
         SMR --> LTQ2["6. LLMTokenQuota<br/>(CountOnly)"]
         LTQ2 --> DC["7. Shared DataCapture<br/>(dc_model_name & Token Counts)"]
-        DC --> ML["8. MessageLogging<br/>(Metadata to Cloud Logging)"]
+        DC --> ML["8. MessageLogging<br/>(Request, Response & User to Cloud Logging)"]
     end
 
     Apigee --> Policies
@@ -44,7 +44,7 @@ flowchart LR
 | **Custom Report** | `LLM Token Consumption Report` | Aggregates prompt, candidate, and total tokens across Gemini and Claude by `dc_model_name`, `api_product`, and `developer_app` (filtering out `(not set)`) |
 | **Products, Dev & App** | `vertex-ai-product`, `anthropic-product`, `ai-developer@example.com`, `ai-gateway-quickstart-app` | Configures per-product `llmOperationGroup` with `llmTokenQuota` (default: 1,000 tokens / minute) and subscribes a single developer app key to both |
 
-> **Privacy by Default:** `ML-CloudLogging` records request metadata, proxy name, model name, token counts (`promptTokens`, `candidatesTokens`, `thoughtsTokens`, `totalTokens`), and fault codes to `projects/{org}/logs/apigee` without logging raw user prompts or model response text.
+> **Audit Logging (`ML-CloudLogging`):** Logs `userEmail` (mapped from the Apigee developer email), `request`, `prompt`, `response`, `responseContent`, model name, token counts (`promptTokens`, `candidatesTokens`, `thoughtsTokens`, `totalTokens`), latency timestamps, and fault details to `projects/{org}/logs/apigee` across buffered, SSE streaming, and fault flows.
 
 ## Prerequisites
 

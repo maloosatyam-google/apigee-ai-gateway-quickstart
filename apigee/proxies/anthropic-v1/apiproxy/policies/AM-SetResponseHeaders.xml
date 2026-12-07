@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<AssignMessage async="false" continueOnError="false" enabled="true" name="AM-SetResponseHeaders">
+<AssignMessage async="false" continueOnError="true" enabled="true" name="AM-SetResponseHeaders">
   <DisplayName>AM-SetResponseHeaders</DisplayName>
   <Set>
     <Headers>
@@ -9,6 +9,18 @@
       <Header name="x-gateway-total-tokens">{flow.totalTokenCount}</Header>
     </Headers>
   </Set>
+  <AssignVariable>
+    <Name>flow.responseContent</Name>
+    <Ref>response.content</Ref>
+  </AssignVariable>
+  <AssignVariable>
+    <Name>flow.logResponse</Name>
+    <Ref>response.content</Ref>
+  </AssignVariable>
+  <AssignVariable>
+    <Name>flow.logResponse</Name>
+    <Ref>flow.responseText</Ref>
+  </AssignVariable>
   <IgnoreUnresolvedVariables>true</IgnoreUnresolvedVariables>
   <AssignTo createNew="false" transport="http" type="response"/>
 </AssignMessage>

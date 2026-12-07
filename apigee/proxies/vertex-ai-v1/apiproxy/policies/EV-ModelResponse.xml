@@ -18,6 +18,9 @@
     <Variable name="totalTokenCount">
       <JSONPath>$.usageMetadata.totalTokenCount</JSONPath>
     </Variable>
+    <Variable name="responseText">
+      <JSONPath>$.candidates[-1].content.parts[-1].text</JSONPath>
+    </Variable>
   </JSONPayload>
   <Source clearPayload="false">response</Source>
   <VariablePrefix>flow</VariablePrefix>

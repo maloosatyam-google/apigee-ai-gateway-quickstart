@@ -3,6 +3,8 @@
   <DisplayName>Anthropic Claude Gateway v1 (Vertex AI)</DisplayName>
   <Description>Apigee AI Gateway for Anthropic Claude on Vertex AI (/anthropic/v1) supporting Messages API and rawPredict/streamRawPredict with API Key verification, Spike Arrest, LLM Token Quota, Model Armor (buffered + SSE ContinuousScan), shared Data Collectors, and Cloud Logging.</Description>
   <Policies>
+    <Policy>AM-CaptureFaultContext</Policy>
+    <Policy>AM-CaptureRequestContext</Policy>
     <Policy>AM-ModelsResponse</Policy>
     <Policy>AM-RemoveAuthorization</Policy>
     <Policy>AM-RouteClaudeTarget</Policy>

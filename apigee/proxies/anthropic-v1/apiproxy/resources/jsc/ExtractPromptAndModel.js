@@ -9,6 +9,9 @@ var isCountTokens =
 context.setVariable("flow.is_count_tokens", isCountTokens ? "true" : "false");
 
 var reqContent = context.getVariable("request.content") || "";
+if (reqContent && !context.getVariable("flow.requestContent")) {
+  context.setVariable("flow.requestContent", String(reqContent));
+}
 var payload = null;
 if (reqContent) {
   try {
@@ -63,6 +66,8 @@ if (payload && typeof payload === "object") {
 
 // Normalize Anthropic model ID to Vertex AI publisher model ID while preserving base quota_model
 var rawModel = String(context.getVariable("flow.model") || "__ANTHROPIC_DEFAULT_MODEL__").split(":")[0];
+context.setVariable("flow.requested_model", rawModel);
+context.setVariable("flow.target_provider", "anthropic");
 var normModel = rawModel.toLowerCase().replace(/-(\d{8})$/, "@$1");
 var bareModel = normModel.split("@")[0];
 
