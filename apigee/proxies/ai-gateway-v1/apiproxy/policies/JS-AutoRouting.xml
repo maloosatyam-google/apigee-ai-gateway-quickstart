@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Javascript continueOnError="false" enabled="true" timeLimit="200" name="JS-AutoRouting">
+  <Properties>
+    <Property name="defaultModel">__GEMINI_DEFAULT_MODEL__</Property>
+    <Property name="categories">coding,deep_reasoning,simple,general</Property>
+    <Property name="fallbackCategory">general</Property>
+  </Properties>
+  <ResourceURL>jsc://AutoRouting.js</ResourceURL>
+</Javascript>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Javascript continueOnError="false" enabled="true" timeLimit="200" name="JS-PrepEmbeddings">
+  <Properties>
+    <Property name="defaultEmbeddingModel">__EMBEDDING_MODEL__</Property>
+  </Properties>
+  <ResourceURL>jsc://PrepEmbeddings.js</ResourceURL>
+</Javascript>

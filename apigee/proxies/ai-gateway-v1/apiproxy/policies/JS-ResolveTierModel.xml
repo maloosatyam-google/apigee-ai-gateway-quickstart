@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Javascript continueOnError="true" enabled="true" timeLimit="200" name="JS-ResolveTierModel">
+  <Properties>
+    <Property name="lowModel">__ROUTER_MODEL__</Property>
+    <Property name="mediumModel">__GEMINI_DEFAULT_MODEL__</Property>
+    <Property name="highModel">__ANTHROPIC_DEFAULT_MODEL__</Property>
+  </Properties>
+  <ResourceURL>jsc://ResolveTierModel.js</ResourceURL>
+</Javascript>

@@ -8,6 +8,7 @@ locals {
     "aiplatform.googleapis.com",
     "modelarmor.googleapis.com",
     "logging.googleapis.com",
+    "cloudtrace.googleapis.com",
     "iam.googleapis.com",
     "iamcredentials.googleapis.com",
   ])

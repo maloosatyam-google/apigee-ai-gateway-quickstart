@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<AssignMessage continueOnError="true" enabled="true" name="AM-ApplyFallbackResponse">
+  <Set>
+    <StatusCode>200</StatusCode>
+    <ReasonPhrase>OK</ReasonPhrase>
+    <Payload contentType="application/json">{fallbackResponse.content}</Payload>
+    <Headers>
+      <Header name="x-gateway-fallback">true</Header>
+      <Header name="x-gateway-fallback-reason">{flow.fallback_reason}</Header>
+      <Header name="x-gateway-model">{flow.fallback_model}</Header>
+    </Headers>
+  </Set>
+  <IgnoreUnresolvedVariables>true</IgnoreUnresolvedVariables>
+  <AssignTo createNew="false" transport="http" type="response"/>
+</AssignMessage>

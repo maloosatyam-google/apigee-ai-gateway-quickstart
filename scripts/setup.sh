@@ -59,13 +59,14 @@ fi
 log "Initializing Terraform"
 terraform -chdir="${TF_DIR}" init -upgrade=false
 
-log "Applying Terraform (Apigee X, SA, Model Armor, vertex-ai-v1 & anthropic-v1, Shared Data Collectors, Products, Developer, App, Custom Report)"
+log "Applying Terraform (Apigee X, SA, Model Armor, KVMs, ai-gateway-v1, vertex-ai-v1 & anthropic-v1, Shared Data Collectors, Products, Developer, App, Custom Report)"
 terraform -chdir="${TF_DIR}" apply -auto-approve
 
 log "Deployment Summary"
 echo "  Apigee Org:            $(terraform -chdir="${TF_DIR}" output -raw apigee_org)"
 echo "  Environment:           $(terraform -chdir="${TF_DIR}" output -raw apigee_environment)"
 echo "  Proxy SA:              $(terraform -chdir="${TF_DIR}" output -raw apigee_sa_email)"
+echo "  AI Gateway URL:        $(terraform -chdir="${TF_DIR}" output -raw ai_gateway_url)"
 echo "  Vertex AI Gateway URL: $(terraform -chdir="${TF_DIR}" output -raw vertex_gateway_url)"
 echo "  Anthropic Gateway URL: $(terraform -chdir="${TF_DIR}" output -raw anthropic_gateway_url)"
 echo "  Custom Report:         $(terraform -chdir="${TF_DIR}" output -raw custom_report_display_name)"

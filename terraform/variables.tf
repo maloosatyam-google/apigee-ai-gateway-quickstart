@@ -91,15 +91,39 @@ variable "gemini_model" {
 }
 
 variable "anthropic_model" {
-  description = "Anthropic Claude model ID on Vertex AI allowed by anthropic-product and LLM Token Quota (e.g., claude-haiku-4-5, claude-sonnet-4-5)."
+  description = "Anthropic Claude model ID on Vertex AI allowed by ai-gateway-product, anthropic-product, and LLM Token Quota (e.g., claude-haiku-4-5, claude-sonnet-4-5)."
   type        = string
   default     = "claude-haiku-4-5"
 }
 
+variable "router_model" {
+  description = "Fast Vertex AI Gemini model ID used by ai-gateway-v1 for /auto intent classification, the 'low' tier alias, and automatic 429/5xx failover."
+  type        = string
+  default     = "gemini-3.5-flash-lite"
+}
+
+variable "embedding_model" {
+  description = "Vertex AI text embedding model ID used by ai-gateway-v1 for POST /v1/embeddings."
+  type        = string
+  default     = "text-embedding-005"
+}
+
 variable "llm_token_quota_limit" {
-  description = "Maximum tokens allowed per quota interval."
+  description = "Maximum tokens allowed per quota interval on provider-specific products (vertex-ai-product and anthropic-product)."
   type        = number
   default     = 1000
+}
+
+variable "ai_gateway_token_quota_limit" {
+  description = "Maximum tokens allowed per model per quota interval on the generic ai-gateway-product."
+  type        = number
+  default     = 10000
+}
+
+variable "developer_budget_micros" {
+  description = "Monthly developer AI spend cap in micro-dollars (1 USD = 1,000,000 micro-dollars; default 50000000 = $50.00/month) enforced by ai-gateway-v1."
+  type        = number
+  default     = 50000000
 }
 
 variable "llm_token_quota_interval" {
@@ -112,6 +136,12 @@ variable "llm_token_quota_time_unit" {
   description = "Quota time unit (minute, hour, day, week, month)."
   type        = string
   default     = "minute"
+}
+
+variable "ai_gateway_api_product_name" {
+  description = "Name of the Apigee API Product for the universal multi-provider ai-gateway-v1 proxy."
+  type        = string
+  default     = "ai-gateway-product"
 }
 
 variable "vertex_api_product_name" {

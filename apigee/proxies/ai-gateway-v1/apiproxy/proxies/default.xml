@@ -1,0 +1,433 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<ProxyEndpoint name="default">
+  <PreFlow name="PreFlow">
+    <Request>
+      <Step>
+        <Name>AM-CaptureRequestContext</Name>
+      </Step>
+      <Step>
+        <Name>CORS-Headers</Name>
+        <Condition>request.verb != "OPTIONS"</Condition>
+      </Step>
+      <Step>
+        <Name>EV-ExtractAPIKey</Name>
+        <Condition>(request.verb != "OPTIONS") and !((proxy.pathsuffix = "/api/hello") and (request.verb = "HEAD" or request.verb = "GET"))</Condition>
+      </Step>
+      <Step>
+        <Name>EV-RequestDetails</Name>
+        <Condition>(request.verb != "OPTIONS") and !((proxy.pathsuffix = "/api/hello") and (request.verb = "HEAD" or request.verb = "GET"))</Condition>
+      </Step>
+      <Step>
+        <Name>JS-ExtractPrompt</Name>
+        <Condition>(request.verb != "OPTIONS") and !((proxy.pathsuffix = "/api/hello") and (request.verb = "HEAD" or request.verb = "GET"))</Condition>
+      </Step>
+      <Step>
+        <Name>VA-VerifyAPIKey</Name>
+        <Condition>(request.verb != "OPTIONS") and !((proxy.pathsuffix = "/api/hello") and (request.verb = "HEAD" or request.verb = "GET"))</Condition>
+      </Step>
+      <Step>
+        <Name>SA-SpikeArrest</Name>
+        <Condition>(request.verb != "OPTIONS") and !((proxy.pathsuffix = "/api/hello") and (request.verb = "HEAD" or request.verb = "GET"))</Condition>
+      </Step>
+      <Step>
+        <Name>SUP-UserPrompt</Name>
+        <Condition>(request.verb != "OPTIONS") and !((proxy.pathsuffix = "/api/hello") and (request.verb = "HEAD" or request.verb = "GET")) and (flow.is_count_tokens != "true") and (flow.userPrompt != null) and (flow.userPrompt != "")</Condition>
+      </Step>
+      <Step>
+        <Name>PTL-PromptTokenLimit</Name>
+        <Condition>(request.verb != "OPTIONS") and !((proxy.pathsuffix = "/api/hello") and (request.verb = "HEAD" or request.verb = "GET")) and (flow.is_count_tokens != "true") and (flow.userPrompt != null) and (flow.userPrompt != "")</Condition>
+      </Step>
+      <Step>
+        <Name>AM-RemoveAuthorization</Name>
+        <Condition>(request.verb != "OPTIONS") and !((proxy.pathsuffix = "/api/hello") and (request.verb = "HEAD" or request.verb = "GET"))</Condition>
+      </Step>
+      <Step>
+        <Name>AM-InitCacheStatus</Name>
+        <Condition>(request.verb != "OPTIONS") and !((proxy.pathsuffix = "/api/hello") and (request.verb = "HEAD" or request.verb = "GET"))</Condition>
+      </Step>
+      <Step>
+        <Name>QC-EnforceBudgetLimit</Name>
+        <Condition>(request.verb != "OPTIONS") and !((proxy.pathsuffix = "/api/hello") and (request.verb = "HEAD" or request.verb = "GET")) and (request.verb = "POST") and (flow.is_count_tokens != "true")</Condition>
+      </Step>
+      <Step>
+        <Name>RF-BudgetExceeded</Name>
+        <Condition>(request.verb != "OPTIONS") and !((proxy.pathsuffix = "/api/hello") and (request.verb = "HEAD" or request.verb = "GET")) and ((ratelimit.QC-EnforceBudgetLimit.failed = true) or (ratelimit.QC-EnforceBudgetLimit.exceed.count &gt; 0) or ((ratelimit.QC-EnforceBudgetLimit.allowed.count &gt; 0) and (ratelimit.QC-EnforceBudgetLimit.available.count &lt;= 0)))</Condition>
+      </Step>
+      <Step>
+        <Name>KVM-GetModelRates</Name>
+        <Condition>(request.verb != "OPTIONS") and !((proxy.pathsuffix = "/api/hello") and (request.verb = "HEAD" or request.verb = "GET"))</Condition>
+      </Step>
+      <Step>
+        <Name>KVM-GetExternalProviderKeys</Name>
+        <Condition>(request.verb != "OPTIONS") and !((proxy.pathsuffix = "/api/hello") and (request.verb = "HEAD" or request.verb = "GET"))</Condition>
+      </Step>
+      <Step>
+        <Name>AM-PrepOpenAI</Name>
+        <Condition>(request.verb != "OPTIONS") and !((proxy.pathsuffix = "/api/hello") and (request.verb = "HEAD" or request.verb = "GET")) and ((proxy.pathsuffix JavaRegex "^(/v1)?/chat/completions$") or (proxy.pathsuffix JavaRegex "^(/v1)?/responses$") or (proxy.pathsuffix JavaRegex "^/openai/deployments/[^/]+/chat/completions$"))</Condition>
+      </Step>
+      <Step>
+        <Name>JS-ResolveTierModel</Name>
+        <Condition>(request.verb != "OPTIONS") and !((proxy.pathsuffix = "/api/hello") and (request.verb = "HEAD" or request.verb = "GET")) and (request.verb = "POST")</Condition>
+      </Step>
+      <Step>
+        <Name>JS-CanarySplit</Name>
+        <Condition>(request.verb != "OPTIONS") and !((proxy.pathsuffix = "/api/hello") and (request.verb = "HEAD" or request.verb = "GET")) and (request.verb = "POST")</Condition>
+      </Step>
+      <Step>
+        <Name>AM-PrepClaude</Name>
+        <Condition>(request.verb != "OPTIONS") and !((proxy.pathsuffix = "/api/hello") and (request.verb = "HEAD" or request.verb = "GET")) and ((proxy.pathsuffix JavaRegex "^(/v1beta|/v1)?/models/claude.*") or (proxy.pathsuffix JavaRegex "^(/v1)?/messages(/count_tokens)?$") or (flow.model JavaRegex "^claude.*"))</Condition>
+      </Step>
+      <Step>
+        <Name>JS-SelectExternalProvider</Name>
+        <Condition>(request.verb != "OPTIONS") and !((proxy.pathsuffix = "/api/hello") and (request.verb = "HEAD" or request.verb = "GET")) and (request.verb = "POST")</Condition>
+      </Step>
+    </Request>
+    <Response/>
+  </PreFlow>
+  <Flows>
+    <Flow name="OptionsPreFlight">
+      <Description>CORS preflight</Description>
+      <Request>
+        <Step>
+          <Name>CORS-Headers</Name>
+        </Step>
+      </Request>
+      <Response/>
+      <Condition>request.verb == "OPTIONS" and request.header.origin != null</Condition>
+    </Flow>
+    <Flow name="HealthProbe">
+      <Description>Unauthenticated readiness check for IDEs, CLIs, and load balancers</Description>
+      <Request/>
+      <Response>
+        <Step>
+          <Name>AM-HealthOk</Name>
+        </Step>
+      </Response>
+      <Condition>(proxy.pathsuffix = "/api/hello") and (request.verb = "HEAD" or request.verb = "GET")</Condition>
+    </Flow>
+    <Flow name="ListModels">
+      <Description>OpenAI and Anthropic compatible model catalog discovery</Description>
+      <Request/>
+      <Response>
+        <Step>
+          <Name>AM-ListModels</Name>
+        </Step>
+      </Response>
+      <Condition>(request.verb = "GET") and (proxy.pathsuffix = "/v1/models" or proxy.pathsuffix = "/models")</Condition>
+    </Flow>
+    <Flow name="EmbeddingsFlow">
+      <Description>OpenAI-compatible /v1/embeddings mediated to Vertex AI embeddings</Description>
+      <Request>
+        <Step>
+          <Name>AM-PrepEmbeddings</Name>
+        </Step>
+        <Step>
+          <Name>LTQ-TokenEnforce</Name>
+        </Step>
+      </Request>
+      <Response/>
+      <Condition>(request.verb != "OPTIONS") and !((proxy.pathsuffix = "/api/hello") and (request.verb = "HEAD" or request.verb = "GET")) and (request.verb = "POST") and (proxy.pathsuffix JavaRegex "^(/v1)?/embeddings$")</Condition>
+    </Flow>
+    <Flow name="ResponsesFlow">
+      <Description>OpenAI Responses API (/v1/responses) mediated through unified chat, routing, and tool pipeline</Description>
+      <Request>
+        <Step>
+          <Name>JS-PrepResponses</Name>
+        </Step>
+        <Step>
+          <Name>JS-ResolveTierModel</Name>
+        </Step>
+        <Step>
+          <Name>AM-PrepClaude</Name>
+          <Condition>flow.model JavaRegex "^claude.*"</Condition>
+        </Step>
+        <Step>
+          <Name>JS-SelectExternalProvider</Name>
+        </Step>
+        <Step>
+          <Name>LTQ-TokenEnforce</Name>
+        </Step>
+        <Step>
+          <Name>JS-PrepRouterRequest</Name>
+          <Condition>flow.quota_model = "auto"</Condition>
+        </Step>
+        <Step>
+          <Name>SC-ModelRouter</Name>
+          <Condition>flow.quota_model = "auto"</Condition>
+        </Step>
+        <Step>
+          <Name>JS-AutoRouting</Name>
+          <Condition>flow.quota_model = "auto"</Condition>
+        </Step>
+      </Request>
+      <Response/>
+      <Condition>(request.verb != "OPTIONS") and !((proxy.pathsuffix = "/api/hello") and (request.verb = "HEAD" or request.verb = "GET")) and (request.verb = "POST") and (proxy.pathsuffix JavaRegex "^(/v1)?/responses$")</Condition>
+    </Flow>
+    <Flow name="AutoRoutingFlow">
+      <Description>Dynamic intent auto-routing for Gemini native /models/auto:generateContent and :streamGenerateContent</Description>
+      <Request>
+        <Step>
+          <Name>LTQ-TokenEnforce</Name>
+        </Step>
+        <Step>
+          <Name>JS-PrepRouterRequest</Name>
+        </Step>
+        <Step>
+          <Name>SC-ModelRouter</Name>
+        </Step>
+        <Step>
+          <Name>JS-AutoRouting</Name>
+        </Step>
+      </Request>
+      <Response/>
+      <Condition>(request.verb != "OPTIONS") and !((proxy.pathsuffix = "/api/hello") and (request.verb = "HEAD" or request.verb = "GET")) and (request.verb = "POST") and (proxy.pathsuffix JavaRegex "^(/v1beta|/v1)?/models/auto:(generateContent|streamGenerateContent)$")</Condition>
+    </Flow>
+    <Flow name="OpenAIAutoRoutingFlow">
+      <Description>Dynamic intent auto-routing for OpenAI /v1/chat/completions with model=auto</Description>
+      <Request>
+        <Step>
+          <Name>LTQ-TokenEnforce</Name>
+        </Step>
+        <Step>
+          <Name>JS-PrepRouterRequest</Name>
+        </Step>
+        <Step>
+          <Name>SC-ModelRouter</Name>
+        </Step>
+        <Step>
+          <Name>JS-AutoRouting</Name>
+        </Step>
+      </Request>
+      <Response/>
+      <Condition>(request.verb != "OPTIONS") and !((proxy.pathsuffix = "/api/hello") and (request.verb = "HEAD" or request.verb = "GET")) and (request.verb = "POST") and (proxy.pathsuffix JavaRegex "^(/v1)?/chat/completions$") and (flow.quota_model = "auto")</Condition>
+    </Flow>
+    <Flow name="AzureOpenAIAutoRoutingFlow">
+      <Description>Dynamic intent auto-routing for Azure OpenAI /openai/deployments/auto/chat/completions</Description>
+      <Request>
+        <Step>
+          <Name>LTQ-TokenEnforce</Name>
+        </Step>
+        <Step>
+          <Name>JS-PrepRouterRequest</Name>
+        </Step>
+        <Step>
+          <Name>SC-ModelRouter</Name>
+        </Step>
+        <Step>
+          <Name>JS-AutoRouting</Name>
+        </Step>
+      </Request>
+      <Response/>
+      <Condition>(request.verb != "OPTIONS") and !((proxy.pathsuffix = "/api/hello") and (request.verb = "HEAD" or request.verb = "GET")) and (request.verb = "POST") and (proxy.pathsuffix MatchesPath "/openai/deployments/auto/chat/completions")</Condition>
+    </Flow>
+    <Flow name="OpenAIChatCompletionsFlow">
+      <Description>OpenAI Chat Completions (/v1/chat/completions) across Gemini, Claude, and external providers</Description>
+      <Request>
+        <Step>
+          <Name>LTQ-TokenEnforce</Name>
+        </Step>
+      </Request>
+      <Response/>
+      <Condition>(request.verb != "OPTIONS") and !((proxy.pathsuffix = "/api/hello") and (request.verb = "HEAD" or request.verb = "GET")) and (request.verb = "POST") and (proxy.pathsuffix JavaRegex "^(/v1)?/chat/completions$")</Condition>
+    </Flow>
+    <Flow name="AzureOpenAIChatCompletionsFlow">
+      <Description>Azure OpenAI style /openai/deployments/{model}/chat/completions</Description>
+      <Request>
+        <Step>
+          <Name>LTQ-TokenEnforce</Name>
+        </Step>
+      </Request>
+      <Response/>
+      <Condition>(request.verb != "OPTIONS") and !((proxy.pathsuffix = "/api/hello") and (request.verb = "HEAD" or request.verb = "GET")) and (request.verb = "POST") and (proxy.pathsuffix MatchesPath "/openai/deployments/*/chat/completions")</Condition>
+    </Flow>
+    <Flow name="AnthropicMessagesFlow">
+      <Description>Anthropic Messages API (/messages and /v1/messages) buffered and SSE</Description>
+      <Request>
+        <Step>
+          <Name>LTQ-TokenEnforce</Name>
+        </Step>
+      </Request>
+      <Response/>
+      <Condition>(request.verb != "OPTIONS") and !((proxy.pathsuffix = "/api/hello") and (request.verb = "HEAD" or request.verb = "GET")) and (request.verb = "POST") and (proxy.pathsuffix JavaRegex "^(/v1)?/messages$")</Condition>
+    </Flow>
+    <Flow name="AnthropicCountTokensFlow">
+      <Description>Anthropic token counting (/messages/count_tokens and /v1/messages/count_tokens)</Description>
+      <Request/>
+      <Response/>
+      <Condition>(request.verb != "OPTIONS") and !((proxy.pathsuffix = "/api/hello") and (request.verb = "HEAD" or request.verb = "GET")) and (request.verb = "POST") and (proxy.pathsuffix JavaRegex "^(/v1)?/messages/count_tokens$")</Condition>
+    </Flow>
+    <Flow name="VertexModelInferenceFlow">
+      <Description>Vertex AI Gemini and Claude model inference (:generateContent, :streamGenerateContent, :rawPredict, :streamRawPredict)</Description>
+      <Request>
+        <Step>
+          <Name>LTQ-TokenEnforce</Name>
+        </Step>
+      </Request>
+      <Response/>
+      <Condition>(request.verb != "OPTIONS") and !((proxy.pathsuffix = "/api/hello") and (request.verb = "HEAD" or request.verb = "GET")) and (request.verb = "POST") and (proxy.pathsuffix JavaRegex "^(/v1beta|/v1)?/models/[^/:]+:(generateContent|streamGenerateContent|rawPredict|streamRawPredict)$")</Condition>
+    </Flow>
+    <Flow name="VertexModelCountTokensFlow">
+      <Description>Vertex AI model token counting (:countTokens)</Description>
+      <Request/>
+      <Response/>
+      <Condition>(request.verb != "OPTIONS") and !((proxy.pathsuffix = "/api/hello") and (request.verb = "HEAD" or request.verb = "GET")) and (request.verb = "POST") and (proxy.pathsuffix JavaRegex "^(/v1beta|/v1)?/models/[^/:]+:countTokens$")</Condition>
+    </Flow>
+    <Flow name="UnsupportedPath">
+      <Description>Reject unsupported paths or HTTP methods with JSON 404</Description>
+      <Request>
+        <Step>
+          <Name>RF-UnsupportedPath</Name>
+        </Step>
+      </Request>
+      <Response/>
+    </Flow>
+  </Flows>
+  <PostFlow name="PostFlow">
+    <Request/>
+    <Response>
+      <Step>
+        <Name>EV-ModelResponse</Name>
+        <Condition>(response.status.code = 200) and (flow.is_streaming != "true") and (flow.target_provider = "google") and (flow.convert_gemini_fallback_to_anthropic != "true")</Condition>
+      </Step>
+      <Step>
+        <Name>EV-OpenAIResponse</Name>
+        <Condition>(response.status.code = 200) and (flow.is_streaming != "true") and ((flow.target_provider = "openai") or (flow.target_provider StartsWith "ext-"))</Condition>
+      </Step>
+      <Step>
+        <Name>JS-CalculateCost</Name>
+        <Condition>(request.verb = "POST") and (response.status.code = 200) and (flow.is_streaming != "true") and (flow.is_count_tokens != "true")</Condition>
+      </Step>
+      <Step>
+        <Name>QC-DeductBudget</Name>
+        <Condition>(request.verb = "POST") and (response.status.code = 200) and (flow.is_streaming != "true") and (flow.cached != "true") and (flow.tx_cost_micros != null) and (flow.tx_cost_micros != "0")</Condition>
+      </Step>
+      <Step>
+        <Name>JS-BudgetStatus</Name>
+        <Condition>(request.verb = "POST") and (response.status.code = 200) and (flow.is_streaming != "true")</Condition>
+      </Step>
+      <Step>
+        <Name>LTQ-TokenCount</Name>
+        <Condition>(request.verb = "POST") and (response.status.code = 200) and (flow.is_streaming != "true") and (flow.cached != "true") and (flow.is_count_tokens != "true")</Condition>
+      </Step>
+      <Step>
+        <Name>SMR-SanitizeModelResponse</Name>
+        <Condition>(request.verb = "POST") and (response.status.code = 200) and (flow.is_streaming != "true") and (flow.is_count_tokens != "true") and (flow.target_provider != "embeddings") and (flow.responseText != null) and (flow.responseText != "")</Condition>
+      </Step>
+      <Step>
+        <Name>DC-ModelAnalytics</Name>
+        <Condition>(request.verb = "POST") and (response.status.code = 200) and (flow.is_streaming != "true") and (flow.is_count_tokens != "true")</Condition>
+      </Step>
+      <Step>
+        <Name>JS-FormatResponses</Name>
+        <Condition>(response.status.code = 200) and (flow.is_streaming != "true") and (flow.is_responses_api = "true")</Condition>
+      </Step>
+      <Step>
+        <Name>AM-CaptureFaultContext</Name>
+        <Condition>(response.status.code &gt;= 400) and (flow.is_streaming != "true")</Condition>
+      </Step>
+      <Step>
+        <Name>DC-FaultAnalytics</Name>
+        <Condition>(response.status.code &gt;= 400) and (flow.is_streaming != "true")</Condition>
+      </Step>
+      <Step>
+        <Name>TC-AIGatewayTrace</Name>
+      </Step>
+      <Step>
+        <Name>AM-SetResponseHeaders</Name>
+        <Condition>(request.verb = "POST") and (flow.is_streaming != "true")</Condition>
+      </Step>
+    </Response>
+  </PostFlow>
+  <PostClientFlow>
+    <Response>
+      <Step>
+        <Name>ML-CloudLogging</Name>
+      </Step>
+    </Response>
+  </PostClientFlow>
+  <DefaultFaultRule name="attribute-fault-analytics">
+    <AlwaysEnforce>true</AlwaysEnforce>
+    <Step>
+      <Name>AM-CaptureFaultContext</Name>
+    </Step>
+    <Step>
+      <Name>DC-FaultAnalytics</Name>
+    </Step>
+  </DefaultFaultRule>
+  <HTTPProxyConnection>
+    <BasePath>/ai/v1</BasePath>
+    <Properties>
+      <Property name="io.timeout.millis">300000</Property>
+    </Properties>
+  </HTTPProxyConnection>
+  <RouteRule name="loopback">
+    <Condition>((proxy.pathsuffix = "/api/hello") and (request.verb = "HEAD" or request.verb = "GET")) or ((request.verb = "GET") and (proxy.pathsuffix = "/v1/models" or proxy.pathsuffix = "/models"))</Condition>
+  </RouteRule>
+  <RouteRule name="embeddings-target">
+    <Condition>flow.target_provider == "embeddings"</Condition>
+    <TargetEndpoint>embeddings-vertex-target</TargetEndpoint>
+  </RouteRule>
+  <RouteRule name="external-openai-stream-target">
+    <Condition>(flow.target_provider == "ext-openai") and (flow.is_streaming == "true")</Condition>
+    <TargetEndpoint>external-openai-stream-target</TargetEndpoint>
+  </RouteRule>
+  <RouteRule name="external-openai-target">
+    <Condition>flow.target_provider == "ext-openai"</Condition>
+    <TargetEndpoint>external-openai-target</TargetEndpoint>
+  </RouteRule>
+  <RouteRule name="external-anthropic-stream-target">
+    <Condition>(flow.target_provider == "ext-anthropic") and (flow.is_streaming == "true")</Condition>
+    <TargetEndpoint>external-anthropic-stream-target</TargetEndpoint>
+  </RouteRule>
+  <RouteRule name="external-anthropic-target">
+    <Condition>flow.target_provider == "ext-anthropic"</Condition>
+    <TargetEndpoint>external-anthropic-target</TargetEndpoint>
+  </RouteRule>
+  <RouteRule name="external-mistral-stream-target">
+    <Condition>(flow.target_provider == "ext-mistral") and (flow.is_streaming == "true")</Condition>
+    <TargetEndpoint>external-mistral-stream-target</TargetEndpoint>
+  </RouteRule>
+  <RouteRule name="external-mistral-target">
+    <Condition>flow.target_provider == "ext-mistral"</Condition>
+    <TargetEndpoint>external-mistral-target</TargetEndpoint>
+  </RouteRule>
+  <RouteRule name="external-deepseek-stream-target">
+    <Condition>(flow.target_provider == "ext-deepseek") and (flow.is_streaming == "true")</Condition>
+    <TargetEndpoint>external-deepseek-stream-target</TargetEndpoint>
+  </RouteRule>
+  <RouteRule name="external-deepseek-target">
+    <Condition>flow.target_provider == "ext-deepseek"</Condition>
+    <TargetEndpoint>external-deepseek-target</TargetEndpoint>
+  </RouteRule>
+  <RouteRule name="external-azure-stream-target">
+    <Condition>(flow.target_provider == "ext-azure") and (flow.is_streaming == "true")</Condition>
+    <TargetEndpoint>external-azure-stream-target</TargetEndpoint>
+  </RouteRule>
+  <RouteRule name="external-azure-target">
+    <Condition>flow.target_provider == "ext-azure"</Condition>
+    <TargetEndpoint>external-azure-target</TargetEndpoint>
+  </RouteRule>
+  <RouteRule name="openai-stream-target">
+    <Condition>(flow.target_provider == "openai") and (flow.is_streaming == "true")</Condition>
+    <TargetEndpoint>openai-vertex-stream-target</TargetEndpoint>
+  </RouteRule>
+  <RouteRule name="openai-target">
+    <Condition>flow.target_provider == "openai"</Condition>
+    <TargetEndpoint>openai-vertex-target</TargetEndpoint>
+  </RouteRule>
+  <RouteRule name="claude-stream-target">
+    <Condition>(flow.target_provider == "anthropic") and (flow.is_streaming == "true")</Condition>
+    <TargetEndpoint>claude-vertex-stream-target</TargetEndpoint>
+  </RouteRule>
+  <RouteRule name="claude-target">
+    <Condition>flow.target_provider == "anthropic"</Condition>
+    <TargetEndpoint>claude-vertex-target</TargetEndpoint>
+  </RouteRule>
+  <RouteRule name="gemini-stream-target">
+    <Condition>flow.is_streaming == "true"</Condition>
+    <TargetEndpoint>gemini-vertex-stream-target</TargetEndpoint>
+  </RouteRule>
+  <RouteRule name="gemini-target">
+    <TargetEndpoint>gemini-vertex-target</TargetEndpoint>
+  </RouteRule>
+</ProxyEndpoint>

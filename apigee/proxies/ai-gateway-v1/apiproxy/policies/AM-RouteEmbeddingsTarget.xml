@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<AssignMessage continueOnError="false" enabled="true" name="AM-RouteEmbeddingsTarget">
+  <AssignVariable><Name>target.copy.pathsuffix</Name><Value>false</Value></AssignVariable>
+  <AssignVariable><Name>target.copy.queryparams</Name><Value>false</Value></AssignVariable>
+  <AssignVariable>
+    <Name>target.url</Name>
+    <Template>https://aiplatform.googleapis.com/v1/projects/__GCP_PROJECT_ID__/locations/global/publishers/google/models/{flow.embedding_model}:predict</Template>
+  </AssignVariable>
+  <IgnoreUnresolvedVariables>true</IgnoreUnresolvedVariables>
+</AssignMessage>

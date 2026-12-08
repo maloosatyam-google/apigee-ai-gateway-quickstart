@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Javascript continueOnError="true" enabled="true" timeLimit="200" name="JS-PrepRouterRequest">
+  <Properties>
+    <Property name="categories">coding,deep_reasoning,simple,general</Property>
+    <Property name="categoryDescriptions">{"coding": "writing, reviewing, or debugging code", "deep_reasoning": "multi-step analysis, math, architecture, or planning", "simple": "short factual Q&amp;A, formatting, or chit-chat", "general": "everything else"}</Property>
+  </Properties>
+  <ResourceURL>jsc://PrepRouterRequest.js</ResourceURL>
+</Javascript>

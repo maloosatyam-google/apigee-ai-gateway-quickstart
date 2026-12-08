@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<PromptTokenLimit continueOnError="false" enabled="true" name="PTL-PromptTokenLimit">
+  <Properties/>
+  <UserPromptSource>{flow.userPrompt}</UserPromptSource>
+  <Identifier ref="verifyapikey.VA-VerifyAPIKey.client_id"/>
+  <Rate>50000pm</Rate>
+  <UseEffectiveCount>true</UseEffectiveCount>
+  <IgnoreUnresolvedVariables>true</IgnoreUnresolvedVariables>
+</PromptTokenLimit>

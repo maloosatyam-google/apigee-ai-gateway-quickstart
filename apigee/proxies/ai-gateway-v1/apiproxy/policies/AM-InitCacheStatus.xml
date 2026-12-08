@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<AssignMessage continueOnError="false" enabled="true" name="AM-InitCacheStatus">
+  <AssignVariable><Name>flow.cached</Name><Value>false</Value></AssignVariable>
+  <AssignVariable><Name>flow.cacheStatus</Name><Value>DISABLED</Value></AssignVariable>
+  <AssignVariable><Name>flow.target_provider</Name><Value>google</Value></AssignVariable>
+  <AssignVariable>
+    <Name>flow.userEmail</Name>
+    <Ref>verifyapikey.VA-VerifyAPIKey.developer.email</Ref>
+    <Value>anonymous</Value>
+  </AssignVariable>
+  <IgnoreUnresolvedVariables>true</IgnoreUnresolvedVariables>
+</AssignMessage>

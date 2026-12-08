@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Javascript continueOnError="true" enabled="true" timeLimit="200" name="JS-SelectExternalProvider">
+  <Properties>
+    <Property name="enabledProviders">openai,anthropic-1p,mistral,deepseek,azure</Property>
+  </Properties>
+  <ResourceURL>jsc://SelectExternalProvider.js</ResourceURL>
+</Javascript>

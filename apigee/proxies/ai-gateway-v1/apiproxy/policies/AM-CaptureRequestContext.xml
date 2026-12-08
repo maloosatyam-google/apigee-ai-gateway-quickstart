@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<AssignMessage async="false" continueOnError="true" enabled="true" name="AM-CaptureRequestContext">
+  <DisplayName>AM-CaptureRequestContext</DisplayName>
+  <AssignVariable>
+    <Name>flow.requestContent</Name>
+    <Ref>request.content</Ref>
+  </AssignVariable>
+  <IgnoreUnresolvedVariables>true</IgnoreUnresolvedVariables>
+</AssignMessage>

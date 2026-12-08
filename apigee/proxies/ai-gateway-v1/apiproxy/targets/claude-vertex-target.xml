@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<TargetEndpoint name="claude-vertex-target">
+  <PreFlow name="PreFlow">
+    <Request>
+      <Step>
+        <Name>JS-ClaudeRequestPrep</Name>
+      </Step>
+      <Step>
+        <Name>AM-RouteClaudeTarget</Name>
+      </Step>
+    </Request>
+    <Response>
+      <Step>
+        <Name>AM-SimulateUpstreamFailure</Name>
+        <Condition>(verifyapikey.VA-VerifyAPIKey.apiproduct.resilience.allow_fault_injection = "true") and ((request.header.x-gateway-simulate-status = "429") or (request.header.x-gateway-simulate-status = "500") or (request.header.x-gateway-simulate-status = "503"))</Condition>
+      </Step>
+      <Step>
+        <Name>JS-FormatClaudeResponse</Name>
+        <Condition>response.status.code = 200</Condition>
+      </Step>
+      <Step>
+        <Name>JS-PrepFallback</Name>
+        <Condition>(response.status.code = 429) or (response.status.code &gt;= 500)</Condition>
+      </Step>
+      <Step>
+        <Name>SC-FallbackModel</Name>
+        <Condition>((response.status.code = 429) or (response.status.code &gt;= 500)) and (flow.fallback_used = "true")</Condition>
+      </Step>
+      <Step>
+        <Name>AM-ApplyFallbackResponse</Name>
+        <Condition>((response.status.code = 429) or (response.status.code &gt;= 500)) and (fallbackResponse.status.code = 200)</Condition>
+      </Step>
+      <Step>
+        <Name>JS-ApplyFallbackShape</Name>
+        <Condition>(flow.fallback_used = "true") and (response.status.code = 200) and (flow.convert_gemini_fallback_to_anthropic = "true")</Condition>
+      </Step>
+    </Response>
+  </PreFlow>
+  <HTTPTargetConnection>
+    <Properties>
+      <Property name="success.codes">1xx,2xx,3xx,429,5xx</Property>
+      <Property name="io.timeout.millis">120000</Property>
+    </Properties>
+    <URL>https://aiplatform.googleapis.com</URL>
+    <Authentication>
+      <GoogleAccessToken>
+        <Scopes><Scope>https://www.googleapis.com/auth/cloud-platform</Scope></Scopes>
+      </GoogleAccessToken>
+    </Authentication>
+  </HTTPTargetConnection>
+</TargetEndpoint>

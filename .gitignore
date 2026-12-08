@@ -12,6 +12,13 @@ terraform/.build/
 .env.*
 !.env.example
 
+# Generated verification reports (contain live org/host telemetry)
+reports/
+
+# Python
+__pycache__/
+*.py[cod]
+
 # OS & editor
 .DS_Store
 *.swp

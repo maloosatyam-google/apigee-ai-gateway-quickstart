@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Quota continueOnError="true" enabled="true" name="QC-EnforceBudgetLimit" type="calendar">
+  <!-- Dollar spend cap in micro-dollars (1 USD = 1,000,000 micros). Paired with RF-BudgetExceeded + QC-DeductBudget. -->
+  <Identifier ref="verifyapikey.VA-VerifyAPIKey.developer.id"/>
+  <Allow count="100000000" countRef="verifyapikey.VA-VerifyAPIKey.apiproduct.developer.budget.limit"/>
+  <Interval ref="verifyapikey.VA-VerifyAPIKey.apiproduct.developer.budget.interval">1</Interval>
+  <TimeUnit ref="verifyapikey.VA-VerifyAPIKey.apiproduct.developer.budget.timeunit">month</TimeUnit>
+  <StartTime>2025-01-01 00:00:00</StartTime>
+  <Distributed>true</Distributed>
+  <Synchronous>true</Synchronous>
+  <SharedName>developer-budget-counter</SharedName>
+  <EnforceOnly>true</EnforceOnly>
+</Quota>

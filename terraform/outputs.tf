@@ -9,7 +9,7 @@ output "apigee_environment" {
 }
 
 output "apigee_sa_email" {
-  description = "Dedicated Service Account used by vertex-ai-v1 and anthropic-v1."
+  description = "Dedicated Service Account used by ai-gateway-v1, vertex-ai-v1, and anthropic-v1."
   value       = google_service_account.apigee_proxy.email
 }
 
@@ -28,14 +28,29 @@ output "gemini_model" {
   value       = var.gemini_model
 }
 
+output "router_model" {
+  description = "Configured fast Vertex AI Gemini router/fallback model ID."
+  value       = var.router_model
+}
+
 output "anthropic_model" {
   description = "Configured Anthropic Claude model ID on Vertex AI."
   value       = var.anthropic_model
 }
 
+output "embedding_model" {
+  description = "Configured Vertex AI text embedding model ID."
+  value       = var.embedding_model
+}
+
 output "gateway_host" {
   description = "Hostname for the primary Apigee environment group."
   value       = local.hostnames[local.env_group_of[local.primary_env]][0]
+}
+
+output "ai_gateway_url" {
+  description = "Base URL for the universal multi-provider ai-gateway-v1 proxy."
+  value       = "https://${local.hostnames[local.env_group_of[local.primary_env]][0]}/ai/v1"
 }
 
 output "vertex_gateway_url" {
@@ -54,7 +69,7 @@ output "ingress_ip" {
 }
 
 output "api_key" {
-  description = "Consumer key for the sample developer app (entitled to both vertex-ai-product and anthropic-product)."
+  description = "Consumer key for the sample developer app (entitled to ai-gateway-product, vertex-ai-product, and anthropic-product)."
   value       = google_apigee_developer_app.ai_app.credentials[0].consumer_key
   sensitive   = true
 }
@@ -67,6 +82,17 @@ output "custom_report_name" {
 output "custom_report_display_name" {
   description = "Display name of the Apigee custom report for LLM token consumption."
   value       = "LLM Token Consumption Report"
+}
+
+output "smoke_test_ai_gateway_openai_command" {
+  description = "Sample OpenAI-compatible curl command against the universal ai-gateway-v1 proxy."
+  value       = <<-EOT
+    curl -sS -X POST \
+      "https://${local.hostnames[local.env_group_of[local.primary_env]][0]}/ai/v1/v1/chat/completions" \
+      -H "Content-Type: application/json" \
+      -H "Authorization: Bearer $(terraform -chdir=terraform output -raw api_key)" \
+      -d '{"model":"auto","messages":[{"role":"user","content":"Explain Apigee AI Gateway in one sentence."}]}'
+  EOT
 }
 
 output "smoke_test_vertex_command" {

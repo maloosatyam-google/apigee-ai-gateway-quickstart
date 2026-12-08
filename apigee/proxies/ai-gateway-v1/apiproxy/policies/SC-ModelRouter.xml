@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<ServiceCallout continueOnError="true" enabled="true" name="SC-ModelRouter">
+  <!-- Classifier call. continueOnError: on failure JS-AutoRouting falls back to routing.model.general -->
+  <Request clearPayload="true" variable="routerRequest">
+    <IgnoreUnresolvedVariables>true</IgnoreUnresolvedVariables>
+    <Set>
+      <Headers>
+        <Header name="Content-Type">application/json</Header>
+      </Headers>
+      <Verb>POST</Verb>
+      <Payload contentType="application/json">{flow.routerBody}</Payload>
+    </Set>
+  </Request>
+  <Response>routerResponse</Response>
+  <HTTPTargetConnection>
+    <Properties>
+      <Property name="io.timeout.millis">3000</Property>
+    </Properties>
+    <Authentication>
+      <GoogleAccessToken>
+        <Scopes>
+          <Scope>https://www.googleapis.com/auth/cloud-platform</Scope>
+        </Scopes>
+      </GoogleAccessToken>
+    </Authentication>
+    <URL>https://aiplatform.googleapis.com/v1/projects/__GCP_PROJECT_ID__/locations/global/publishers/google/models/__ROUTER_MODEL__:generateContent</URL>
+  </HTTPTargetConnection>
+</ServiceCallout>

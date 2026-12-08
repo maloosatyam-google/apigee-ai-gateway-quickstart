@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Javascript continueOnError="false" enabled="true" timeLimit="200" name="JS-NormalizeOpenAIRequest">
+  <Properties>
+    <Property name="defaultModel">__GEMINI_DEFAULT_MODEL__</Property>
+  </Properties>
+  <ResourceURL>jsc://NormalizeOpenAIRequest.js</ResourceURL>
+</Javascript>

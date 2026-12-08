@@ -1,5 +1,10 @@
 locals {
   proxies = {
+    ai_gateway = {
+      name      = "ai-gateway-v1"
+      src_dir   = "${path.module}/../apigee/proxies/ai-gateway-v1/apiproxy"
+      build_dir = "${path.module}/.build/ai-gateway-v1"
+    }
     vertex_ai = {
       name      = "vertex-ai-v1"
       src_dir   = "${path.module}/../apigee/proxies/vertex-ai-v1/apiproxy"
@@ -12,8 +17,9 @@ locals {
     }
   }
 
-  vertex_proxy_files    = fileset(local.proxies.vertex_ai.src_dir, "**")
-  anthropic_proxy_files = fileset(local.proxies.anthropic.src_dir, "**")
+  ai_gateway_proxy_files = fileset(local.proxies.ai_gateway.src_dir, "**")
+  vertex_proxy_files     = fileset(local.proxies.vertex_ai.src_dir, "**")
+  anthropic_proxy_files  = fileset(local.proxies.anthropic.src_dir, "**")
 
   proxy_env_deployments = merge([
     for p_key, p in local.proxies : {
@@ -23,6 +29,32 @@ locals {
       }
     }
   ]...)
+}
+
+resource "local_file" "ai_gateway_proxy_files" {
+  for_each = local.ai_gateway_proxy_files
+  filename = "${local.proxies.ai_gateway.build_dir}/apiproxy/${each.value}"
+  content = replace(
+    replace(
+      replace(
+        replace(
+          replace(
+            replace(file("${local.proxies.ai_gateway.src_dir}/${each.value}"), "__GCP_PROJECT_ID__", var.project_id),
+            "__GCP_REGION__",
+            var.region
+          ),
+          "__GEMINI_DEFAULT_MODEL__",
+          var.gemini_model
+        ),
+        "__ROUTER_MODEL__",
+        var.router_model
+      ),
+      "__ANTHROPIC_DEFAULT_MODEL__",
+      var.anthropic_model
+    ),
+    "__EMBEDDING_MODEL__",
+    var.embedding_model
+  )
 }
 
 resource "local_file" "vertex_proxy_files" {
@@ -55,6 +87,7 @@ data "archive_file" "proxy_bundles" {
   source_dir  = each.value.build_dir
   output_path = "${path.module}/.build/${each.value.name}.zip"
   depends_on = [
+    local_file.ai_gateway_proxy_files,
     local_file.vertex_proxy_files,
     local_file.anthropic_proxy_files,
   ]
@@ -79,6 +112,8 @@ resource "google_apigee_api_deployment" "proxies" {
   depends_on = [
     google_apigee_instance_attachment.env,
     google_apigee_envgroup_attachment.env,
+    google_apigee_environment_keyvaluemaps_entries.rate_card,
+    google_apigee_environment_keyvaluemaps.ai_gateway_provider_keys,
     google_apigee_data_collector.model_name,
     google_apigee_data_collector.prompt_token_count,
     google_apigee_data_collector.candidates_token_count,

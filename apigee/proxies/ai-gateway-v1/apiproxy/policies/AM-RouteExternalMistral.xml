@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<AssignMessage continueOnError="false" enabled="true" name="AM-RouteExternalMistral">
+  <Set>
+    <Headers>
+      <Header name="Authorization">Bearer {private.provider_mistral_key}</Header>
+    </Headers>
+  </Set>
+  <AssignVariable><Name>target.copy.pathsuffix</Name><Value>false</Value></AssignVariable>
+  <AssignVariable><Name>target.copy.queryparams</Name><Value>false</Value></AssignVariable>
+  <AssignVariable>
+    <Name>target.url</Name>
+    <Template>https://api.mistral.ai/v1/chat/completions</Template>
+  </AssignVariable>
+  <IgnoreUnresolvedVariables>true</IgnoreUnresolvedVariables>
+  <AssignTo createNew="false" transport="http" type="request"/>
+</AssignMessage>

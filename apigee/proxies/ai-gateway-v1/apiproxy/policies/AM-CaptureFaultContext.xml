@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<AssignMessage async="false" continueOnError="true" enabled="true" name="AM-CaptureFaultContext">
+  <DisplayName>AM-CaptureFaultContext</DisplayName>
+  <AssignVariable>
+    <Name>flow.responseContent</Name>
+    <Ref>message.content</Ref>
+  </AssignVariable>
+  <AssignVariable>
+    <Name>flow.responseContent</Name>
+    <Ref>error.content</Ref>
+  </AssignVariable>
+  <AssignVariable>
+    <Name>flow.logResponse</Name>
+    <Ref>error.message</Ref>
+  </AssignVariable>
+  <AssignVariable>
+    <Name>flow.logResponse</Name>
+    <Ref>flow.responseContent</Ref>
+  </AssignVariable>
+  <IgnoreUnresolvedVariables>true</IgnoreUnresolvedVariables>
+</AssignMessage>

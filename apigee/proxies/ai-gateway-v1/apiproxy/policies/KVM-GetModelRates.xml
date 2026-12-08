@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<KeyValueMapOperations continueOnError="true" enabled="true" name="KVM-GetModelRates" mapIdentifier="ai-gateway-config">
+  <!-- Single source of truth for per-model USD / 1M token pricing (input, cachedInput, output).
+       Loaded in PreFlow so both buffered PostFlow (JS-CalculateCost) and SSE <EventFlow> JS can read it. -->
+  <Scope>environment</Scope>
+  <ExpiryTimeInSecs>300</ExpiryTimeInSecs>
+  <Get assignTo="flow.model_rates_json">
+    <Key>
+      <Parameter>rate-card</Parameter>
+    </Key>
+  </Get>
+</KeyValueMapOperations>

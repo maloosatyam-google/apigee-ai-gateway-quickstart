@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<MessageLogging continueOnError="true" enabled="true" name="ML-CloudLogging">
+  <DisplayName>ML-CloudLogging</DisplayName>
+  <CloudLogging>
+    <LogName>projects/{organization.name}/logs/apigee</LogName>
+    <Message contentType="application/json">
+      {
+        "organizationName": "{organization.name}",
+        "environmentName": "{environment.name}",
+        "apiProxyName": "{apiproxy.name}",
+        "apiProxyRevision": "{apiproxy.revision}",
+        "proxyPathSuffix": "{proxy.pathsuffix}",
+        "trackingId": "{messageid}",
+        "userEmail": "{firstnonnull(developer.email,verifyapikey.VA-VerifyAPIKey.developer.email,flow.userEmail)}",
+        "developerEmail": "{firstnonnull(developer.email,verifyapikey.VA-VerifyAPIKey.developer.email,flow.userEmail)}",
+        "developerApp": "{firstnonnull(developer.app.name,verifyapikey.VA-VerifyAPIKey.app.name)}",
+        "apiProduct": "{firstnonnull(apiproduct.name,verifyapikey.VA-VerifyAPIKey.apiproduct.name)}",
+        "model": "{flow.model}",
+        "requestedModel": "{flow.raw_model}",
+        "targetProvider": "{flow.target_provider}",
+        "clientFormat": "{flow.client_format}",
+        "streaming": "{firstnonnull(flow.is_streaming,'false')}",
+        "cached": "{firstnonnull(flow.cached,'false')}",
+        "cacheStatus": "{firstnonnull(flow.cacheStatus,'DISABLED')}",
+        "promptTokens": "{flow.promptTokenCount}",
+        "cachedTokens": "{flow.cachedTokenCount}",
+        "candidatesTokens": "{flow.candidatesTokenCount}",
+        "completionTokens": "{flow.candidatesTokenCount}",
+        "thoughtsTokens": "{flow.thoughtsTokenCount}",
+        "totalTokens": "{flow.totalTokenCount}",
+        "costUsd": "{flow.tx_cost_usd}",
+        "costMicros": "{flow.tx_cost_micros}",
+        "budgetUsedUsd": "{flow.budget_used_usd}",
+        "budgetRemainingUsd": "{flow.budget_remaining_usd}",
+        "budgetWarning": "{flow.budget_warning}",
+        "routingTier": "{flow.routing_tier}",
+        "autoRouted": "{flow.auto_routed}",
+        "routerCategory": "{flow.router_category}",
+        "routerConfidence": "{flow.router_confidence}",
+        "canaryBucket": "{flow.canary_bucket}",
+        "fallback": "{flow.fallback_used}",
+        "fallbackReason": "{flow.fallback_reason}",
+        "request": "{escapeJSON(flow.requestContent)}",
+        "prompt": "{escapeJSON(flow.userPrompt)}",
+        "response": "{escapeJSON(flow.logResponse)}",
+        "responseContent": "{escapeJSON(flow.responseContent)}",
+        "requestVerb": "{request.verb}",
+        "clientIp": "{client.ip}",
+        "clientReceivedStartTime": "{client.received.start.time}",
+        "clientReceivedStartTimeEpoch": "{client.received.start.timestamp}",
+        "clientReceivedEndTimeEpoch": "{client.received.end.timestamp}",
+        "clientSentEndTimeEpoch": "{client.sent.end.timestamp}",
+        "responseStatusCode": "{response.status.code}",
+        "errorStatusCode": "{error.status.code}",
+        "targetName": "{target.name}",
+        "targetUrl": "{target.url}",
+        "targetSentStartTimeEpoch": "{target.sent.start.timestamp}",
+        "targetReceivedStartTimeEpoch": "{target.received.start.timestamp}",
+        "targetReceivedEndTimeEpoch": "{target.received.end.timestamp}",
+        "faultName": "{fault.name}",
+        "errorMessage": "{escapeJSON(error.message)}"
+      }
+    </Message>
+    <ResourceType>api</ResourceType>
+  </CloudLogging>
+</MessageLogging>

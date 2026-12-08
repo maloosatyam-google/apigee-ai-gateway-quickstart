@@ -8,12 +8,16 @@ billing_type = "PAYG"
 # internal = Internal PSC endpoint
 routing = "external"
 
-# Vertex AI Gemini & Anthropic Claude models + LLM Token Quota
-gemini_model              = "gemini-3.5-flash"
-anthropic_model           = "claude-haiku-4-5"
-llm_token_quota_limit     = 1000
-llm_token_quota_interval  = 1
-llm_token_quota_time_unit = "minute"
+# Models, Quotas & Monthly FinOps Budget
+gemini_model                 = "gemini-3.5-flash"
+router_model                 = "gemini-3.5-flash-lite"
+anthropic_model              = "claude-haiku-4-5"
+embedding_model              = "text-embedding-005"
+ai_gateway_token_quota_limit = 10000
+llm_token_quota_limit        = 1000
+llm_token_quota_interval     = 1
+llm_token_quota_time_unit    = "minute"
+developer_budget_micros      = 50000000 # $50.00 / month (1 USD = 1,000,000 micros)
 
 # Sample developer identity
 developer_email = "ai-developer@example.com"

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<ExtractVariables continueOnError="true" enabled="true" name="EV-RequestDetails">
+  <IgnoreUnresolvedVariables>true</IgnoreUnresolvedVariables>
+  <URIPath>
+    <Pattern ignoreCase="true">/v1beta/models/{model}:streamGenerateContent</Pattern>
+    <Pattern ignoreCase="true">/v1beta/models/{model}:generateContent</Pattern>
+    <Pattern ignoreCase="true">/v1beta/models/{model}:countTokens</Pattern>
+    <Pattern ignoreCase="true">/v1/models/{model}:streamGenerateContent</Pattern>
+    <Pattern ignoreCase="true">/v1/models/{model}:generateContent</Pattern>
+    <Pattern ignoreCase="true">/v1/models/{model}:countTokens</Pattern>
+    <Pattern ignoreCase="true">/models/{model}:streamGenerateContent</Pattern>
+    <Pattern ignoreCase="true">/models/{model}:generateContent</Pattern>
+    <Pattern ignoreCase="true">/models/{model}:countTokens</Pattern>
+    <Pattern ignoreCase="true">/v1/models/{model}:streamRawPredict</Pattern>
+    <Pattern ignoreCase="true">/v1/models/{model}:rawPredict</Pattern>
+    <Pattern ignoreCase="true">/models/{model}:streamRawPredict</Pattern>
+    <Pattern ignoreCase="true">/models/{model}:rawPredict</Pattern>
+    <Pattern ignoreCase="true">/openai/deployments/{model}/chat/completions</Pattern>
+  </URIPath>
+  <Source clearPayload="false">request</Source>
+  <VariablePrefix>flow</VariablePrefix>
+</ExtractVariables>

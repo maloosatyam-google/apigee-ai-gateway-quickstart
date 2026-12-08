@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<KeyValueMapOperations continueOnError="true" enabled="true" name="KVM-GetExternalProviderKeys" mapIdentifier="ai-gateway-provider-keys">
+  <!-- Seed encrypted keys out of band via apigee_ctl.py kvm-put into ai-gateway-provider-keys -->
+  <Scope>environment</Scope>
+  <ExpiryTimeInSecs>300</ExpiryTimeInSecs>
+  <Get assignTo="private.provider_openai_key">
+    <Key><Parameter>openai-api-key</Parameter></Key>
+  </Get>
+  <Get assignTo="private.provider_anthropic_key">
+    <Key><Parameter>anthropic-api-key</Parameter></Key>
+  </Get>
+  <Get assignTo="private.provider_mistral_key">
+    <Key><Parameter>mistral-api-key</Parameter></Key>
+  </Get>
+  <Get assignTo="private.provider_deepseek_key">
+    <Key><Parameter>deepseek-api-key</Parameter></Key>
+  </Get>
+  <Get assignTo="private.provider_azure_key">
+    <Key><Parameter>azure-api-key</Parameter></Key>
+  </Get>
+  <Get assignTo="private.provider_azure_host">
+    <Key><Parameter>azure-endpoint-host</Parameter></Key>
+  </Get>
+</KeyValueMapOperations>

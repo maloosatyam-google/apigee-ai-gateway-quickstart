@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<ServiceCallout continueOnError="true" enabled="true" name="SC-FallbackModel">
+  <!-- Automatic fallback on upstream HTTP 429 / 5xx to fallbackModel (overridable via product routing.fallback_model) -->
+  <Request clearPayload="true" variable="fallbackRequest">
+    <IgnoreUnresolvedVariables>true</IgnoreUnresolvedVariables>
+    <Set>
+      <Headers>
+        <Header name="Content-Type">application/json</Header>
+      </Headers>
+      <Verb>POST</Verb>
+      <Payload contentType="application/json">{flow.fallback_body}</Payload>
+    </Set>
+  </Request>
+  <Response>fallbackResponse</Response>
+  <HTTPTargetConnection>
+    <Properties>
+      <Property name="io.timeout.millis">60000</Property>
+    </Properties>
+    <Authentication>
+      <GoogleAccessToken>
+        <Scopes>
+          <Scope>https://www.googleapis.com/auth/cloud-platform</Scope>
+        </Scopes>
+      </GoogleAccessToken>
+    </Authentication>
+    <URL>https://aiplatform.googleapis.com/{flow.fallback_api_version}/projects/__GCP_PROJECT_ID__/locations/global/{flow.fallback_endpoint_path}</URL>
+  </HTTPTargetConnection>
+</ServiceCallout>

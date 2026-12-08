@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<AssignMessage continueOnError="true" enabled="true" name="AM-SetResponseHeaders">
+  <DisplayName>AM-SetResponseHeaders</DisplayName>
+  <Set>
+    <Headers>
+      <Header name="x-gateway-model">{flow.model}</Header>
+      <Header name="x-gateway-provider">{flow.target_provider}</Header>
+      <Header name="x-gateway-client-format">{flow.client_format}</Header>
+      <Header name="x-gateway-streaming">{flow.is_streaming}</Header>
+      <Header name="x-gateway-cached">{flow.cached}</Header>
+      <Header name="x-gateway-cache-status">{flow.cacheStatus}</Header>
+      <Header name="x-gateway-prompt-tokens">{flow.promptTokenCount}</Header>
+      <Header name="x-gateway-cached-tokens">{flow.cachedTokenCount}</Header>
+      <Header name="x-gateway-candidates-tokens">{flow.candidatesTokenCount}</Header>
+      <Header name="x-gateway-completion-tokens">{flow.candidatesTokenCount}</Header>
+      <Header name="x-gateway-thoughts-tokens">{flow.thoughtsTokenCount}</Header>
+      <Header name="x-gateway-total-tokens">{flow.totalTokenCount}</Header>
+      <Header name="x-gateway-cost-usd">{flow.tx_cost_usd}</Header>
+      <Header name="x-gateway-budget-used-usd">{flow.budget_used_usd}</Header>
+      <Header name="x-gateway-budget-remaining-usd">{flow.budget_remaining_usd}</Header>
+      <Header name="x-gateway-budget-warning">{flow.budget_warning}</Header>
+      <Header name="x-gateway-routing-tier">{flow.routing_tier}</Header>
+      <Header name="x-gateway-auto-routed">{flow.auto_routed}</Header>
+      <Header name="x-gateway-router-category">{flow.router_category}</Header>
+      <Header name="x-gateway-router-confidence">{flow.router_confidence}</Header>
+      <Header name="x-gateway-canary-bucket">{flow.canary_bucket}</Header>
+      <Header name="x-gateway-fallback">{flow.fallback_used}</Header>
+      <Header name="x-gateway-fallback-reason">{flow.fallback_reason}</Header>
+    </Headers>
+  </Set>
+  <AssignVariable>
+    <Name>flow.responseContent</Name>
+    <Ref>response.content</Ref>
+  </AssignVariable>
+  <AssignVariable>
+    <Name>flow.logResponse</Name>
+    <Ref>response.content</Ref>
+  </AssignVariable>
+  <AssignVariable>
+    <Name>flow.logResponse</Name>
+    <Ref>flow.responseText</Ref>
+  </AssignVariable>
+  <IgnoreUnresolvedVariables>true</IgnoreUnresolvedVariables>
+  <AssignTo createNew="false" transport="http" type="response"/>
+</AssignMessage>

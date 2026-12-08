@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<AssignMessage async="false" continueOnError="true" enabled="true" name="AM-SimulateUpstreamFailure">
+  <DisplayName>AM-SimulateUpstreamFailure</DisplayName>
+  <Set>
+    <StatusCode>{request.header.x-gateway-simulate-status}</StatusCode>
+    <Payload contentType="application/json">{"error":{"code":"simulated_upstream_failure","message":"Simulated primary model failure for resilience verification"}}</Payload>
+  </Set>
+  <IgnoreUnresolvedVariables>true</IgnoreUnresolvedVariables>
+  <AssignTo createNew="false" transport="http" type="response"/>
+</AssignMessage>

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<AssignMessage continueOnError="false" enabled="true" name="AM-ListModels">
+  <Set>
+    <Payload contentType="application/json">{"object": "list", "data": [{"id": "__GEMINI_DEFAULT_MODEL__", "object": "model", "owned_by": "vertex-ai"}, {"id": "__ROUTER_MODEL__", "object": "model", "owned_by": "vertex-ai"}, {"id": "__ANTHROPIC_DEFAULT_MODEL__", "object": "model", "owned_by": "anthropic-vertex"}, {"id": "__EMBEDDING_MODEL__", "object": "model", "owned_by": "vertex-ai"}, {"id": "auto", "object": "model", "owned_by": "apigee-router"}, {"id": "low", "object": "model", "owned_by": "apigee-tier"}, {"id": "medium", "object": "model", "owned_by": "apigee-tier"}, {"id": "high", "object": "model", "owned_by": "apigee-tier"}, {"id": "openai/gpt-4o", "object": "model", "owned_by": "openai"}, {"id": "anthropic-1p/claude-sonnet-4-5", "object": "model", "owned_by": "anthropic"}, {"id": "mistral/mistral-large-latest", "object": "model", "owned_by": "mistral"}, {"id": "deepseek/deepseek-chat", "object": "model", "owned_by": "deepseek"}, {"id": "azure/gpt-4o-deployment", "object": "model", "owned_by": "azure-openai"}]}</Payload>
+    <StatusCode>200</StatusCode>
+  </Set>
+  <AssignVariable>
+    <Name>flow.responseContent</Name>
+    <Value>{"object": "list", "data": [{"id": "__GEMINI_DEFAULT_MODEL__", "object": "model", "owned_by": "vertex-ai"}, {"id": "__ROUTER_MODEL__", "object": "model", "owned_by": "vertex-ai"}, {"id": "__ANTHROPIC_DEFAULT_MODEL__", "object": "model", "owned_by": "anthropic-vertex"}, {"id": "__EMBEDDING_MODEL__", "object": "model", "owned_by": "vertex-ai"}, {"id": "auto", "object": "model", "owned_by": "apigee-router"}, {"id": "low", "object": "model", "owned_by": "apigee-tier"}, {"id": "medium", "object": "model", "owned_by": "apigee-tier"}, {"id": "high", "object": "model", "owned_by": "apigee-tier"}, {"id": "openai/gpt-4o", "object": "model", "owned_by": "openai"}, {"id": "anthropic-1p/claude-sonnet-4-5", "object": "model", "owned_by": "anthropic"}, {"id": "mistral/mistral-large-latest", "object": "model", "owned_by": "mistral"}, {"id": "deepseek/deepseek-chat", "object": "model", "owned_by": "deepseek"}, {"id": "azure/gpt-4o-deployment", "object": "model", "owned_by": "azure-openai"}]}</Value>
+  </AssignVariable>
+  <AssignVariable>
+    <Name>flow.logResponse</Name>
+    <Value>models_list</Value>
+  </AssignVariable>
+  <IgnoreUnresolvedVariables>true</IgnoreUnresolvedVariables>
+  <AssignTo createNew="false" transport="http" type="response"/>
+</AssignMessage>

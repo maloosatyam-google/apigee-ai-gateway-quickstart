@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<TraceCapture continueOnError="true" enabled="true" name="TC-AIGatewayTrace">
+  <Variables>
+    <Variable name="ai.model" ref="flow.model">unknown</Variable>
+    <Variable name="ai.provider" ref="flow.target_provider">unknown</Variable>
+    <Variable name="ai.client_format" ref="flow.client_format">gemini</Variable>
+    <Variable name="ai.streaming" ref="flow.is_streaming">false</Variable>
+    <Variable name="ai.cache_status" ref="flow.cacheStatus">DISABLED</Variable>
+    <Variable name="ai.router_category" ref="flow.router_category">none</Variable>
+    <Variable name="ai.canary_bucket" ref="flow.canary_bucket">none</Variable>
+    <Variable name="ai.fallback_used" ref="flow.fallback_used">false</Variable>
+    <Variable name="ai.total_tokens" ref="flow.totalTokenCount">0</Variable>
+    <Variable name="ai.cached_tokens" ref="flow.cachedTokenCount">0</Variable>
+    <Variable name="ai.cost_usd" ref="flow.tx_cost_usd">0</Variable>
+  </Variables>
+  <IgnoreUnresolvedVariables>true</IgnoreUnresolvedVariables>
+</TraceCapture>

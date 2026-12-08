@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<CORS continueOnError="false" enabled="true" name="CORS-Headers">
+  <AllowOrigins>{request.header.origin}</AllowOrigins>
+  <AllowMethods>GET, POST, HEAD, OPTIONS</AllowMethods>
+  <AllowHeaders>origin, accept, content-type, authorization, api-key, x-api-key, x-apikey, x-goog-api-key, anthropic-version, anthropic-beta, x-use-cache, x-canary-key, x-gateway-simulate-status</AllowHeaders>
+  <ExposeHeaders>*</ExposeHeaders>
+  <MaxAge>3628800</MaxAge>
+  <GeneratePreflightResponse>true</GeneratePreflightResponse>
+  <IgnoreUnresolvedVariables>true</IgnoreUnresolvedVariables>
+</CORS>
