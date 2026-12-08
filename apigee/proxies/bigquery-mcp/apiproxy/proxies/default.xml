@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<ProxyEndpoint name="default">
+  <PreFlow name="PreFlow">
+    <Request>
+      <Step>
+        <Name>AM-CaptureRequestContext</Name>
+      </Step>
+      <Step>
+        <Name>CORS-Allow</Name>
+      </Step>
+      <Step>
+        <Name>PP-MCP</Name>
+        <Condition>request.verb != "OPTIONS"</Condition>
+      </Step>
+      <Step>
+        <Name>EV-RpcEnvelope</Name>
+        <Condition>request.verb != "OPTIONS"</Condition>
+      </Step>
+      <Step>
+        <Name>EV-RpcIdNumber</Name>
+        <Condition>request.verb != "OPTIONS"</Condition>
+      </Step>
+      <Step>
+        <Name>RF-MethodNotAllowedNumId</Name>
+        <Condition>(request.verb != "OPTIONS") and !((parsepayload.PP-MCP.json-rpc.request.method = "tools/list") or (parsepayload.PP-MCP.json-rpc.request.method = "tools/call") or (parsepayload.PP-MCP.json-rpc.request.method = "initialize") or (parsepayload.PP-MCP.json-rpc.request.method = "ping") or (parsepayload.PP-MCP.json-rpc.request.method StartsWith "notifications/")) and ((mcpn.id != null) and !(mcp.rpcId JavaRegex "^-?[0-9]+$"))</Condition>
+      </Step>
+      <Step>
+        <Name>RF-MethodNotAllowedStrId</Name>
+        <Condition>(request.verb != "OPTIONS") and !((parsepayload.PP-MCP.json-rpc.request.method = "tools/list") or (parsepayload.PP-MCP.json-rpc.request.method = "tools/call") or (parsepayload.PP-MCP.json-rpc.request.method = "initialize") or (parsepayload.PP-MCP.json-rpc.request.method = "ping") or (parsepayload.PP-MCP.json-rpc.request.method StartsWith "notifications/")) and !((mcpn.id != null) and !(mcp.rpcId JavaRegex "^-?[0-9]+$"))</Condition>
+      </Step>
+      <Step>
+        <Name>EV-ExtractAPIKey</Name>
+        <Condition>(parsepayload.PP-MCP.json-rpc.request.method = "tools/list") or (parsepayload.PP-MCP.json-rpc.request.method = "tools/call")</Condition>
+      </Step>
+      <Step>
+        <Name>VA-VerifyAPIKey</Name>
+        <Condition>(parsepayload.PP-MCP.json-rpc.request.method = "tools/list") or (parsepayload.PP-MCP.json-rpc.request.method = "tools/call")</Condition>
+      </Step>
+      <Step>
+        <Name>SA-SpikeArrest</Name>
+        <Condition>(parsepayload.PP-MCP.json-rpc.request.method = "tools/list") or (parsepayload.PP-MCP.json-rpc.request.method = "tools/call")</Condition>
+      </Step>
+      <Step>
+        <Name>Q-Limit</Name>
+        <Condition>(parsepayload.PP-MCP.json-rpc.request.method = "tools/list") or (parsepayload.PP-MCP.json-rpc.request.method = "tools/call")</Condition>
+      </Step>
+      <Step>
+        <Name>RF-PageSizeLimitNumId</Name>
+        <Condition>((parsepayload.PP-MCP.json-rpc.request.method = "tools/call") and (mcp.pageSize GreaterThan 100)) and ((mcpn.id != null) and !(mcp.rpcId JavaRegex "^-?[0-9]+$"))</Condition>
+      </Step>
+      <Step>
+        <Name>RF-PageSizeLimitStrId</Name>
+        <Condition>((parsepayload.PP-MCP.json-rpc.request.method = "tools/call") and (mcp.pageSize GreaterThan 100)) and !((mcpn.id != null) and !(mcp.rpcId JavaRegex "^-?[0-9]+$"))</Condition>
+      </Step>
+      <Step>
+        <Name>AM-PrepareUpstreamRequest</Name>
+      </Step>
+    </Request>
+    <Response/>
+  </PreFlow>
+  <PostFlow name="PostFlow">
+    <Request/>
+    <Response>
+      <Step>
+        <Name>AM-SetMcpHeaders</Name>
+      </Step>
+    </Response>
+  </PostFlow>
+  <PostClientFlow>
+    <Response>
+      <Step>
+        <Name>ML-CloudLogging</Name>
+      </Step>
+    </Response>
+  </PostClientFlow>
+  <DefaultFaultRule name="capture-mcp-fault">
+    <AlwaysEnforce>true</AlwaysEnforce>
+    <Step>
+      <Name>AM-CaptureFaultContext</Name>
+    </Step>
+  </DefaultFaultRule>
+  <HTTPProxyConnection>
+    <BasePath>/bigquery/mcp</BasePath>
+    <Properties>
+      <Property name="io.timeout.millis">120000</Property>
+    </Properties>
+  </HTTPProxyConnection>
+  <RouteRule name="default">
+    <TargetEndpoint>default</TargetEndpoint>
+  </RouteRule>
+</ProxyEndpoint>

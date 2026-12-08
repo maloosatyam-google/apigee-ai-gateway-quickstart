@@ -265,7 +265,97 @@ resource "terraform_data" "anthropic_product" {
 }
 
 # -----------------------------------------------------------------------------
-# 4. Developer & Developer App (Subscribed to All Three AI Gateway Products)
+# 4. BigQuery MCP Tools Product (bigquery-mcp) — Read-Only Tool Set & Quotas
+#    Grants read-only BigQuery MCP tools (omitting execute_sql & cancel_job)
+#    via payloadOperationGroup so mutating SQL/jobs are blocked at the gateway.
+# -----------------------------------------------------------------------------
+resource "terraform_data" "bigquery_mcp_product" {
+  triggers_replace = [
+    google_apigee_organization.org.name,
+    var.bigquery_mcp_api_product_name,
+    jsonencode(keys(var.environments)),
+  ]
+
+  input = {
+    org          = google_apigee_organization.org.name
+    product_name = var.bigquery_mcp_api_product_name
+    environments = jsonencode(keys(var.environments))
+  }
+
+  provisioner "local-exec" {
+    interpreter = ["bash", "-c"]
+    command     = <<-EOT
+      set -euo pipefail
+      TMP_RESP="$(mktemp)"
+      TMP_BODY="$(mktemp)"
+      trap 'rm -f "$TMP_RESP" "$TMP_BODY"' EXIT
+      TOKEN="$${GOOGLE_OAUTH_ACCESS_TOKEN:-$(gcloud auth print-access-token 2>/dev/null || gcloud auth application-default print-access-token)}"
+      URL="https://apigee.googleapis.com/v1/organizations/${self.input.org}/apiproducts"
+      python3 - "$TMP_BODY" "${self.input.product_name}" '${self.input.environments}' <<'PY'
+import json, sys
+
+out_path, name, envs_json = sys.argv[1:4]
+envs = json.loads(envs_json)
+readonly_ops = [
+    ("tools/list", "30"),
+    ("tools/call/list_dataset_ids", "20"),
+    ("tools/call/get_dataset_info", "20"),
+    ("tools/call/list_table_ids", "20"),
+    ("tools/call/get_table_info", "20"),
+    ("tools/call/execute_sql_readonly", "10"),
+    ("tools/call/get_query_results", "20"),
+    ("tools/call/get_job", "20"),
+]
+product = {
+    "name": name,
+    "displayName": "BigQuery MCP Tools Product (Read-Only)",
+    "description": "Per-tool MCP governance for Google Cloud BigQuery MCP server (allows read-only discovery & execute_sql_readonly; blocks mutating execute_sql and cancel_job).",
+    "approvalType": "auto",
+    "environments": envs,
+    "attributes": [
+        {"name": "access", "value": "private"},
+        {"name": "persona", "value": "AnalyticsReadOnly"},
+    ],
+    "payloadOperationGroup": {
+        "operationConfigs": [
+            {
+                "apiSource": "bigquery-mcp",
+                "operations": [{"operation": op}],
+                "quota": {"limit": lim, "interval": "1", "timeUnit": "minute"},
+            }
+            for op, lim in readonly_ops
+        ]
+    },
+}
+with open(out_path, "w", encoding="utf-8") as f:
+    json.dump(product, f)
+PY
+      CODE=$(curl -4 -s --retry 3 --retry-delay 5 -o "$TMP_RESP" -w "%%{http_code}" -H "Authorization: Bearer $TOKEN" "$URL/${self.input.product_name}")
+      if [ "$CODE" = "200" ]; then
+        curl -4 -sf --retry 3 --retry-delay 5 -X PUT -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" --data-binary @"$TMP_BODY" "$URL/${self.input.product_name}" >/dev/null
+      else
+        curl -4 -sf --retry 3 --retry-delay 5 -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" --data-binary @"$TMP_BODY" "$URL" >/dev/null
+      fi
+    EOT
+  }
+
+  provisioner "local-exec" {
+    when        = destroy
+    interpreter = ["bash", "-c"]
+    command     = <<-EOT
+      TOKEN="$${GOOGLE_OAUTH_ACCESS_TOKEN:-$(gcloud auth print-access-token 2>/dev/null || gcloud auth application-default print-access-token 2>/dev/null || true)}"
+      if [ -n "$TOKEN" ]; then
+        curl -4 -s -X DELETE -H "Authorization: Bearer $TOKEN" \
+          "https://apigee.googleapis.com/v1/organizations/${self.input.org}/apiproducts/${self.input.product_name}" >/dev/null || true
+      fi
+    EOT
+  }
+
+  depends_on = [google_apigee_api_deployment.proxies]
+}
+
+# -----------------------------------------------------------------------------
+# 5. Developer & Developer App (Subscribed to All AI & MCP Gateway Products)
 # -----------------------------------------------------------------------------
 resource "google_apigee_developer" "ai_dev" {
   org_id     = google_apigee_organization.org.id
@@ -286,11 +376,13 @@ resource "google_apigee_developer_app" "ai_app" {
     var.ai_gateway_api_product_name,
     var.vertex_api_product_name,
     var.anthropic_api_product_name,
+    var.bigquery_mcp_api_product_name,
   ]
 
   depends_on = [
     terraform_data.ai_gateway_product,
     terraform_data.vertex_ai_product,
     terraform_data.anthropic_product,
+    terraform_data.bigquery_mcp_product,
   ]
 }

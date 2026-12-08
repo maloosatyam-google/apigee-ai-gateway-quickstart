@@ -156,6 +156,18 @@ variable "anthropic_api_product_name" {
   default     = "anthropic-product"
 }
 
+variable "bigquery_mcp_api_product_name" {
+  description = "Name of the Apigee API Product for bigquery-mcp (read-only BigQuery MCP tools)."
+  type        = string
+  default     = "bigquery-mcp-product"
+}
+
+variable "bigquery_sample_dataset_id" {
+  description = "Sample BigQuery dataset ID provisioned for immediate BigQuery MCP tool verification."
+  type        = string
+  default     = "ai_gateway_sample"
+}
+
 variable "developer_email" {
   description = "Email address for the sample Apigee developer."
   type        = string

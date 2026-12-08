@@ -6,6 +6,7 @@ locals {
     "apihub.googleapis.com",
     "compute.googleapis.com",
     "aiplatform.googleapis.com",
+    "bigquery.googleapis.com",
     "modelarmor.googleapis.com",
     "logging.googleapis.com",
     "cloudtrace.googleapis.com",

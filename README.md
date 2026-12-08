@@ -9,6 +9,9 @@ A customer-shareable, end-to-end Terraform repository that provisions **Apigee X
    - **Enterprise FinOps & Guardrails:** Hot-reloadable KVM rate card (`apigee/config/rate_card.json`) pricing uncached input, context-cached input, and thinking/reasoning tokens; micro-dollar spend budgets (`429 budget.exceeded` + 80% warning headers); `LLMTokenQuota` + `PromptTokenLimit`; Model Armor buffered + SSE `<ContinuousScan>`; `TraceCapture` (Cloud Trace / OTel); and full audit `MessageLogging`.
 2. **`vertex-ai-v1` (`/vertex/v1`) — Dedicated Vertex AI Gemini Gateway** (`:generateContent` and `:streamGenerateContent?alt=sse`)
 3. **`anthropic-v1` (`/anthropic/v1`) — Dedicated Anthropic Claude on Vertex Gateway** (`/messages`, `/v1/messages`, `/models`, `:rawPredict`, `:streamRawPredict`, `:countTokens`)
+4. **`bigquery-mcp` (`/bigquery/mcp`) — Enterprise BigQuery MCP Tools Gateway**
+   - Connects AI agents (Gemini CLI, Antigravity, Claude Code/Desktop, ADK) to **Google Cloud's Managed BigQuery MCP Server (`https://bigquery.googleapis.com/mcp`)** using keyless `<GoogleAccessToken>` IAM (`roles/bigquery.jobUser` + `roles/bigquery.dataViewer`).
+   - Enforces **JSON-RPC 2.0 MCP protocol hygiene** (`ParsePayload`, keyless `initialize`/`ping` handshake, `-32601` method allowlist), **per-tool RBAC** via `payloadOperationGroup` (allowing read-only discovery & `execute_sql_readonly` while blocking mutating `execute_sql` and `cancel_job` at the gateway), **per-tool quotas**, **argument guardrails** (`pageSize <= 100` returned as structured MCP `isError: true`), OAuth Protected Resource Metadata (`/.well-known/oauth-protected-resource/bigquery/mcp`), and structured Cloud Logging.
 
 > **Comparing against LiteLLM, Bifrost, OpenRouter, or Portkey?** Read the deep technical comparison in **[docs/WHY_APIGEE_AI_GATEWAY.md](docs/WHY_APIGEE_AI_GATEWAY.md)**.
 
@@ -18,7 +21,7 @@ A customer-shareable, end-to-end Terraform repository that provisions **Apigee X
 
 ```mermaid
 flowchart LR
-    Client["Any Client / SDK / Agent<br/>OpenAI · Gemini · Anthropic<br/>(Bearer / x-apikey / x-api-key)"] -->|"HTTPS (PSC + Global LB)"| Apigee["Apigee X<br/>• ai-gateway-v1 (/ai/v1)<br/>• vertex-ai-v1 (/vertex/v1)<br/>• anthropic-v1 (/anthropic/v1)"]
+    Client["Any Client / SDK / Agent<br/>OpenAI · Gemini · Anthropic · MCP<br/>(Bearer / x-apikey / x-api-key)"] -->|"HTTPS (PSC + Global LB)"| Apigee["Apigee X<br/>• ai-gateway-v1 (/ai/v1)<br/>• vertex-ai-v1 (/vertex/v1)<br/>• anthropic-v1 (/anthropic/v1)<br/>• bigquery-mcp (/bigquery/mcp)"]
 
     subgraph Policies["Unified Enterprise Governance Pipeline"]
         VA["1. VerifyAPIKey, SpikeArrest<br/>& PromptTokenLimit"] --> SUP["2. Model Armor<br/>SanitizeUserPrompt"]
@@ -32,6 +35,7 @@ flowchart LR
 
     Apigee --> Policies
     Policies --> Vertex["Vertex AI<br/>(Gemini, Claude & Embeddings)"]
+    Policies --> BQMCP["Google Cloud BigQuery MCP<br/>(https://bigquery.googleapis.com/mcp)"]
     Policies --> Ext["Optional Direct 1P Upstreams<br/>(OpenAI, Anthropic, Mistral, DeepSeek, Azure)"]
     Policies --> Armor["Model Armor<br/>(Regional Templates)"]
     Policies --> Logs["Cloud Logging & Cloud Trace"]
@@ -46,15 +50,17 @@ flowchart LR
 |---|---|---|
 | **Apigee X** | Organization, Instance, `dev` Env, EnvGroup, Analytics Add-on | Non-peered Apigee X (`PAYG` or `SUBSCRIPTION`) with northbound PSC + Global External HTTPS Load Balancer (`timeout_sec = 300`) |
 | **API Hub** | `apihub.googleapis.com` + Auto-provisioned Instance & Attachment | Enabled alongside Apigee X for proxy discovery & AI Performance analytics |
-| **Service Account** | `apigee-ai-gateway-sa` | Dedicated proxy runtime SA with `roles/aiplatform.user`, `roles/modelarmor.user`, `roles/logging.logWriter`, `roles/cloudtrace.agent`, and `roles/iam.serviceAccountTokenCreator` for the Apigee service agent |
+| **Service Account** | `apigee-ai-gateway-sa` | Dedicated proxy runtime SA with `roles/aiplatform.user`, `roles/bigquery.jobUser`, `roles/bigquery.dataViewer`, `roles/modelarmor.user`, `roles/logging.logWriter`, `roles/cloudtrace.agent`, and `roles/iam.serviceAccountTokenCreator` for the Apigee service agent |
 | **Model Armor** | `apigee-sanitize-user-prompt`, `apigee-sanitize-model-response` | Blocks prompt injection, jailbreaks, RAI violations, and malicious URIs on requests, and blocks RAI + SDP violations on buffered and SSE streaming responses (`<ContinuousScan>true</ContinuousScan>`) |
+| **BigQuery Sample** | `ai_gateway_sample.model_catalog_benchmark` | Sample BigQuery dataset and benchmark view provisioned automatically for immediate `bigquery-mcp` SQL verification |
 | **Environment KVMs** | `ai-gateway-config` (`rate-card`), `ai-gateway-provider-keys` | Seeds per-million-token USD pricing (`apigee/config/rate_card.json`) and prepares an encrypted store for optional 1P provider API keys |
 | **Universal AI Proxy** | `ai-gateway-v1` (`/ai/v1`) | 17 dedicated buffered & SSE `TargetEndpoint`s across OpenAI, Gemini, Anthropic Claude, Embeddings, Responses, `/auto` routing, tiers, canary, failover, costing, budgets, and OTel |
 | **Vertex AI Proxy** | `vertex-ai-v1` (`/vertex/v1`) | Lightweight provider-native buffered and SSE streaming gateway for Vertex AI Gemini |
 | **Anthropic Proxy** | `anthropic-v1` (`/anthropic/v1`) | Provider-native Anthropic Messages API and Vertex `:rawPredict` / `:streamRawPredict` gateway |
-| **Shared Data Collectors** | `dc_model_name`, `dc_prompt_token_count`, `dc_candidates_token_count`, `dc_total_token_count` | Reused across **all three proxies** (`ai-gateway-v1`, `vertex-ai-v1`, `anthropic-v1`) for unified Analytics |
+| **BigQuery MCP Proxy** | `bigquery-mcp` (`/bigquery/mcp`) | Enterprise MCP Tools Gateway fronting `https://bigquery.googleapis.com/mcp` with `ParsePayload`, per-tool RBAC, `pageSize` guardrails, and OAuth PRM |
+| **Shared Data Collectors** | `dc_model_name`, `dc_prompt_token_count`, `dc_candidates_token_count`, `dc_total_token_count` | Reused across the LLM proxies (`ai-gateway-v1`, `vertex-ai-v1`, `anthropic-v1`) for unified Analytics |
 | **Custom Report** | `LLM Token Consumption Report` | Aggregates prompt, candidate, and total tokens across all models, products, and apps |
-| **Products, Dev & App** | `ai-gateway-product`, `vertex-ai-product`, `anthropic-product`, `ai-developer@example.com`, `ai-gateway-quickstart-app` | Configures model entitlements, `/auto` categories, tier aliases, canary split, fallback model, monthly micro-dollar spend cap (`$50` default), and `llmTokenQuota`, subscribing one developer app key to all three products |
+| **Products, Dev & App** | `ai-gateway-product`, `vertex-ai-product`, `anthropic-product`, `bigquery-mcp-product`, `ai-developer@example.com`, `ai-gateway-quickstart-app` | Configures LLM & per-tool MCP entitlements, `/auto` categories, tier aliases, canary split, fallback model, monthly micro-dollar spend cap (`$50` default), and quotas, subscribing **one unified developer app key** to all four products |
 
 > **Audit Logging (`ML-CloudLogging`):** Logs `userEmail` (mapped from the Apigee developer email), `request`, `prompt`, `response`, `responseContent`, `model`, `targetProvider`, `clientFormat`, token counts (`promptTokens`, `cachedTokens`, `candidatesTokens`, `thoughtsTokens`, `totalTokens`), `costUsd`, `budgetRemainingUsd`, `autoRouted`, `routerCategory`, `canaryBucket`, `fallback`, latency timestamps, and fault details to `projects/{org}/logs/apigee`.
 
@@ -94,10 +100,11 @@ flowchart LR
    ./scripts/verify.sh
    ```
 
-   Or run the standalone `ai-gateway-v1` deep E2E test suite directly:
+   Or run the standalone `ai-gateway-v1` or `bigquery-mcp` E2E test suites directly:
 
    ```bash
    ./scripts/verify_ai_gateway.sh
+   ./scripts/verify_bigquery_mcp.sh
    ```
 
    Both commands automatically record per-request latency, HTTP status, `x-gateway-*` governance headers, token counts, KVM FinOps USD cost, and payloads to `reports/test-results.json` and compile a self-contained **interactive HTML5 dashboard** at `reports/test-report.html` (with live search, suite/proxy/status filtering, interactive latency chart, light/dark mode, and a modal request/response/`curl` inspector via [`scripts/generate_test_report.py`](scripts/generate_test_report.py)).
@@ -188,6 +195,42 @@ curl -N -sS -X POST \
   -H "Content-Type: application/json" \
   -H "x-api-key: $(terraform -chdir=terraform output -raw api_key)" \
   -d '{"model":"claude-haiku-4-5","max_tokens":128,"stream":true,"messages":[{"role":"user","content":"Count from 1 to 5."}]}'
+```
+
+---
+
+### 4. Enterprise BigQuery MCP Tools Gateway (`bigquery-mcp` — `/bigquery/mcp`)
+
+**Connect Gemini CLI / Antigravity / Claude Code (`mcpServers` configuration):**
+```json
+{
+  "mcpServers": {
+    "bigquery": {
+      "httpUrl": "https://<gateway-host>/bigquery/mcp",
+      "headers": {
+        "x-apikey": "<apigee-api-key>"
+      }
+    }
+  }
+}
+```
+
+**Discover Governed BigQuery Tools (`tools/list`) & Execute Read-Only SQL (`execute_sql_readonly`):**
+```bash
+# 1. Discover BigQuery MCP tools
+curl -sS -X POST \
+  "$(terraform -chdir=terraform output -raw bigquery_mcp_url)" \
+  -H "Content-Type: application/json" \
+  -H "x-apikey: $(terraform -chdir=terraform output -raw api_key)" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}'
+
+# 2. Execute governed read-only SQL against the provisioned sample dataset
+PROJECT_ID="$(terraform -chdir=terraform output -raw apigee_org)"
+curl -sS -X POST \
+  "$(terraform -chdir=terraform output -raw bigquery_mcp_url)" \
+  -H "Content-Type: application/json" \
+  -H "x-apikey: $(terraform -chdir=terraform output -raw api_key)" \
+  -d "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"execute_sql_readonly\",\"arguments\":{\"projectId\":\"${PROJECT_ID}\",\"query\":\"SELECT * FROM \`${PROJECT_ID}.ai_gateway_sample.model_catalog_benchmark\` ORDER BY output_usd_per_1m DESC\"}}}"
 ```
 
 ---

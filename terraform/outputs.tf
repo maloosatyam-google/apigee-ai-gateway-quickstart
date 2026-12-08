@@ -63,6 +63,21 @@ output "anthropic_gateway_url" {
   value       = "https://${local.hostnames[local.env_group_of[local.primary_env]][0]}/anthropic/v1"
 }
 
+output "bigquery_mcp_url" {
+  description = "Endpoint URL for the deployed bigquery-mcp Enterprise MCP Tools Gateway."
+  value       = "https://${local.hostnames[local.env_group_of[local.primary_env]][0]}/bigquery/mcp"
+}
+
+output "bigquery_mcp_prm_url" {
+  description = "OAuth Protected Resource Metadata URL for bigquery-mcp."
+  value       = "https://${local.hostnames[local.env_group_of[local.primary_env]][0]}/.well-known/oauth-protected-resource/bigquery/mcp"
+}
+
+output "bigquery_sample_dataset" {
+  description = "Sample BigQuery dataset ID provisioned for MCP verification."
+  value       = google_bigquery_dataset.ai_gateway_sample.dataset_id
+}
+
 output "ingress_ip" {
   description = "External Load Balancer IP (routing=external) or internal PSC IP (routing=internal)."
   value       = local.lb_ip
@@ -114,5 +129,16 @@ output "smoke_test_anthropic_command" {
       -H "Content-Type: application/json" \
       -H "x-api-key: $(terraform -chdir=terraform output -raw api_key)" \
       -d '{"model":"${var.anthropic_model}","max_tokens":128,"messages":[{"role":"user","content":"Explain Apigee AI Gateway in one sentence."}]}'
+  EOT
+}
+
+output "smoke_test_bigquery_mcp_command" {
+  description = "Sample JSON-RPC curl command to test the BigQuery MCP Gateway (bigquery-mcp)."
+  value       = <<-EOT
+    curl -sS -X POST \
+      "https://${local.hostnames[local.env_group_of[local.primary_env]][0]}/bigquery/mcp" \
+      -H "Content-Type: application/json" \
+      -H "x-apikey: $(terraform -chdir=terraform output -raw api_key)" \
+      -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"execute_sql_readonly","arguments":{"projectId":"${var.project_id}","query":"SELECT * FROM `${var.project_id}.${var.bigquery_sample_dataset_id}.model_catalog_benchmark` ORDER BY output_usd_per_1m DESC"}}}'
   EOT
 }

@@ -2,13 +2,15 @@
 resource "google_service_account" "apigee_proxy" {
   account_id   = var.proxy_sa_id
   display_name = "Apigee AI Gateway Proxy Runtime SA"
-  description  = "Used by the ai-gateway-v1, vertex-ai-v1, and anthropic-v1 Apigee proxies to call Vertex AI, Model Armor, Cloud Trace, and Cloud Logging."
+  description  = "Used by ai-gateway-v1, vertex-ai-v1, anthropic-v1, and bigquery-mcp Apigee proxies to call Vertex AI, BigQuery MCP, Model Armor, Cloud Trace, and Cloud Logging."
   depends_on   = [google_project_service.apis]
 }
 
 locals {
   proxy_sa_roles = toset([
     "roles/aiplatform.user",
+    "roles/bigquery.jobUser",
+    "roles/bigquery.dataViewer",
     "roles/modelarmor.user",
     "roles/logging.logWriter",
     "roles/cloudtrace.agent",

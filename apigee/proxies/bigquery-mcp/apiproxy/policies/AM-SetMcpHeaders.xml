@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<AssignMessage async="false" continueOnError="true" enabled="true" name="AM-SetMcpHeaders">
+  <DisplayName>AM-SetMcpHeaders</DisplayName>
+  <Set>
+    <Headers>
+      <Header name="x-gateway-mcp-method">{parsepayload.PP-MCP.json-rpc.request.method}</Header>
+      <Header name="x-gateway-mcp-operation">{parsepayload.PP-MCP.operation}</Header>
+      <Header name="x-gateway-mcp-tool">{mcp.tool}</Header>
+      <Header name="x-gateway-provider">bigquery-mcp</Header>
+    </Headers>
+  </Set>
+  <AssignVariable>
+    <Name>flow.responseContent</Name>
+    <Ref>response.content</Ref>
+  </AssignVariable>
+  <AssignVariable>
+    <Name>flow.logResponse</Name>
+    <Ref>response.content</Ref>
+  </AssignVariable>
+  <IgnoreUnresolvedVariables>true</IgnoreUnresolvedVariables>
+  <AssignTo createNew="false" transport="http" type="response"/>
+</AssignMessage>

@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Unified End-to-End Verification Suite across all 3 AI Gateway proxies:
+# Unified End-to-End Verification Suite across all 4 AI & MCP Gateway proxies:
 #   1. vertex-ai-v1   (/vertex/v1)
 #   2. anthropic-v1   (/anthropic/v1)
 #   3. ai-gateway-v1  (/ai/v1)
+#   4. bigquery-mcp   (/bigquery/mcp)
 # Produces an interactive HTML verification report at reports/test-report.html.
 set -euo pipefail
 
@@ -36,6 +37,8 @@ GATEWAY_HOST="${GATEWAY_HOST:-$(tf_out gateway_host "")}"
 AI_URL="${AI_GATEWAY_URL:-$(tf_out ai_gateway_url "")}"
 VERTEX_URL="${VERTEX_GATEWAY_URL:-$(tf_out vertex_gateway_url "")}"
 ANTHROPIC_URL="${ANTHROPIC_GATEWAY_URL:-$(tf_out anthropic_gateway_url "")}"
+BIGQUERY_MCP_URL="${BIGQUERY_MCP_URL:-$(tf_out bigquery_mcp_url "")}"
+BIGQUERY_MCP_PRM_URL="${BIGQUERY_MCP_PRM_URL:-$(tf_out bigquery_mcp_prm_url "")}"
 API_KEY="${API_KEY:-$(tf_out api_key "")}"
 QUOTA_API_KEY="${QUOTA_API_KEY:-${API_KEY}}"
 ORG="${APIGEE_ORG:-$(tf_out apigee_org "")}"
@@ -275,12 +278,22 @@ else
   fail "Universal ai-gateway-v1 E2E suite reported failures"
 fi
 
-log "10. Generating Unified Interactive HTML Verification Report"
+log "10. [bigquery-mcp] Enterprise BigQuery MCP Tools Gateway E2E Suite"
+if APPEND_REPORT=true SKIP_REPORT_GEN=true REPORT_JSONL="${REPORT_JSONL}" \
+   BIGQUERY_MCP_URL="${BIGQUERY_MCP_URL}" BIGQUERY_MCP_PRM_URL="${BIGQUERY_MCP_PRM_URL}" \
+   API_KEY="${API_KEY}" APIGEE_ORG="${ORG}" APIGEE_ENV="${ENV_NAME}" GATEWAY_HOST="${GATEWAY_HOST}" \
+   "${ROOT_DIR}/scripts/verify_bigquery_mcp.sh"; then
+  pass "Enterprise bigquery-mcp E2E suite passed 100%"
+else
+  fail "Enterprise bigquery-mcp E2E suite reported failures"
+fi
+
+log "11. Generating Unified Interactive HTML Verification Report"
 python3 "${ROOT_DIR}/scripts/generate_test_report.py" \
   --input "${REPORT_JSONL}" \
   --html-out "${REPORT_HTML}" \
   --json-out "${REPORT_JSON}" \
-  --title "Apigee X AI Gateway Suite (ai-gateway-v1 · vertex-ai-v1 · anthropic-v1) — E2E Verification Report" \
+  --title "Apigee X AI & MCP Gateway Suite (ai-gateway-v1 · vertex-ai-v1 · anthropic-v1 · bigquery-mcp) — E2E Verification Report" \
   --org "${ORG}" \
   --env "${ENV_NAME}" \
   --host "${GATEWAY_HOST}"

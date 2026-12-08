@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<ExtractVariables async="false" continueOnError="true" enabled="true" name="EV-RpcEnvelope">
+  <IgnoreUnresolvedVariables>true</IgnoreUnresolvedVariables>
+  <Source clearPayload="false">request</Source>
+  <VariablePrefix>mcp</VariablePrefix>
+  <JSONPayload>
+    <Variable name="tool"><JSONPath>$.params.name</JSONPath></Variable>
+    <Variable name="pageSize" type="double"><JSONPath>$.params.arguments.pageSize</JSONPath></Variable>
+    <Variable name="pageSizeText"><JSONPath>$.params.arguments.pageSize</JSONPath></Variable>
+    <Variable name="rpcId"><JSONPath>$.id</JSONPath></Variable>
+  </JSONPayload>
+</ExtractVariables>

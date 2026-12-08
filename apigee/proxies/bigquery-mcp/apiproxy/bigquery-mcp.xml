@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<APIProxy revision="1" name="bigquery-mcp">
+  <DisplayName>bigquery-mcp</DisplayName>
+  <Description>Apigee X Enterprise MCP Gateway for Google Cloud Managed BigQuery MCP Server (https://bigquery.googleapis.com/mcp) with per-tool ParsePayload RBAC, per-tool Quota, pageSize argument guardrails, keyless MCP handshake, and Cloud Logging</Description>
+  <BasePaths>/bigquery/mcp</BasePaths>
+  <BasePaths>/.well-known/oauth-protected-resource/bigquery/mcp</BasePaths>
+  <Policies>
+    <Policy>AM-CaptureFaultContext</Policy>
+    <Policy>AM-CaptureRequestContext</Policy>
+    <Policy>AM-PrepareUpstreamRequest</Policy>
+    <Policy>AM-SetMcpHeaders</Policy>
+    <Policy>CORS-Allow</Policy>
+    <Policy>EV-ExtractAPIKey</Policy>
+    <Policy>EV-RpcEnvelope</Policy>
+    <Policy>EV-RpcIdNumber</Policy>
+    <Policy>ML-CloudLogging</Policy>
+    <Policy>PP-MCP</Policy>
+    <Policy>Q-Limit</Policy>
+    <Policy>RF-MethodNotAllowedNumId</Policy>
+    <Policy>RF-MethodNotAllowedStrId</Policy>
+    <Policy>RF-PageSizeLimitNumId</Policy>
+    <Policy>RF-PageSizeLimitStrId</Policy>
+    <Policy>SA-SpikeArrest</Policy>
+    <Policy>VA-VerifyAPIKey</Policy>
+  </Policies>
+  <ProxyEndpoints>
+    <ProxyEndpoint>default</ProxyEndpoint>
+    <ProxyEndpoint>oauth-prm-endpoint</ProxyEndpoint>
+  </ProxyEndpoints>
+  <TargetEndpoints>
+    <TargetEndpoint>default</TargetEndpoint>
+    <TargetEndpoint>oauth-prm-endpoint</TargetEndpoint>
+  </TargetEndpoints>
+</APIProxy>

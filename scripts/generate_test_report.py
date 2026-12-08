@@ -1088,6 +1088,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         if (g["canary-bucket"]) chips.push(`<span class="chip chip-accent">${esc(g["canary-bucket"])}</span>`);
         if (g.fallback === "true") chips.push(`<span class="chip chip-accent">fallback (${esc(g["fallback-reason"] || "5xx")})</span>`);
         if (g["budget-warning"] === "true") chips.push(`<span class="chip chip-accent">budget-warn</span>`);
+        if (g["mcp-operation"]) chips.push(`<span class="chip chip-accent">${esc(g["mcp-operation"])}</span>`);
+        if (g.limit) chips.push(`<span class="chip chip-accent">limit:${esc(g.limit)}</span>`);
         return chips.join("");
       };
 

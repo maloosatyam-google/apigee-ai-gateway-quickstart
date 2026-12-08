@@ -15,11 +15,17 @@ locals {
       src_dir   = "${path.module}/../apigee/proxies/anthropic-v1/apiproxy"
       build_dir = "${path.module}/.build/anthropic-v1"
     }
+    bigquery_mcp = {
+      name      = "bigquery-mcp"
+      src_dir   = "${path.module}/../apigee/proxies/bigquery-mcp/apiproxy"
+      build_dir = "${path.module}/.build/bigquery-mcp"
+    }
   }
 
-  ai_gateway_proxy_files = fileset(local.proxies.ai_gateway.src_dir, "**")
-  vertex_proxy_files     = fileset(local.proxies.vertex_ai.src_dir, "**")
-  anthropic_proxy_files  = fileset(local.proxies.anthropic.src_dir, "**")
+  ai_gateway_proxy_files   = fileset(local.proxies.ai_gateway.src_dir, "**")
+  vertex_proxy_files       = fileset(local.proxies.vertex_ai.src_dir, "**")
+  anthropic_proxy_files    = fileset(local.proxies.anthropic.src_dir, "**")
+  bigquery_mcp_proxy_files = fileset(local.proxies.bigquery_mcp.src_dir, "**")
 
   proxy_env_deployments = merge([
     for p_key, p in local.proxies : {
@@ -81,6 +87,12 @@ resource "local_file" "anthropic_proxy_files" {
   )
 }
 
+resource "local_file" "bigquery_mcp_proxy_files" {
+  for_each = local.bigquery_mcp_proxy_files
+  filename = "${local.proxies.bigquery_mcp.build_dir}/apiproxy/${each.value}"
+  content  = replace(file("${local.proxies.bigquery_mcp.src_dir}/${each.value}"), "__GCP_PROJECT_ID__", var.project_id)
+}
+
 data "archive_file" "proxy_bundles" {
   for_each    = local.proxies
   type        = "zip"
@@ -90,6 +102,7 @@ data "archive_file" "proxy_bundles" {
     local_file.ai_gateway_proxy_files,
     local_file.vertex_proxy_files,
     local_file.anthropic_proxy_files,
+    local_file.bigquery_mcp_proxy_files,
   ]
 }
 

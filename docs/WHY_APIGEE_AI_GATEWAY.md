@@ -128,7 +128,9 @@ Modern AI agents don't stop at chat completions — they invoke **MCP (Model Con
 
 On Apigee X, **one Developer App key** and **one observability plane** govern:
 1. **Multi-provider LLMs** (`ai-gateway-v1`, `vertex-ai-v1`, `anthropic-v1`)
-2. **Enterprise MCP Tool Servers** (`apigee-mcp-gateway` with per-tool `ParsePayload` authorization, argument guardrails, and Cloud Run OIDC tokens)
+2. **Enterprise MCP Tool Servers — shipped live in this repo via `bigquery-mcp` (`/bigquery/mcp`):**
+   - Connects directly to Google Cloud's Managed BigQuery MCP Server (`https://bigquery.googleapis.com/mcp`) via keyless `<GoogleAccessToken>` IAM — zero MCP containers to run!
+   - Uses native `ParsePayload` (`<Protocol>MCP</Protocol>`) + `payloadOperationGroup` API Products (`bigquery-mcp-product`) to allow read-only discovery & `execute_sql_readonly` while **blocking mutating `execute_sql` and `cancel_job` at the gateway perimeter**, plus argument limits (`pageSize <= 100` returned as structured MCP `isError: true`) and keyless `initialize` handshakes.
 3. **Core Enterprise REST/gRPC/GraphQL APIs** + **Google Cloud API Hub** discovery.
 
 ---

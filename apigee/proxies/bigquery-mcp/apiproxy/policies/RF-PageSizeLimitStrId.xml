@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<RaiseFault async="false" continueOnError="false" enabled="true" name="RF-PageSizeLimitStrId">
+  <DisplayName>RF-PageSizeLimitStrId</DisplayName>
+  <FaultResponse>
+    <Set>
+      <Headers>
+        <Header name="x-gateway-limit">MAX_PAGE_SIZE_EXCEEDED</Header>
+      </Headers>
+      <StatusCode>403</StatusCode>
+      <ReasonPhrase>Forbidden</ReasonPhrase>
+      <Payload contentType="application/json" variablePrefix="@" variableSuffix="#">{"jsonrpc":"2.0","id":"@mcp.rpcId#","result":{"isError":true,"content":[{"type":"text","text":"{\"status\":403,\"error\":\"MAX_PAGE_SIZE_EXCEEDED\",\"message\":\"BigQuery MCP pageSize above 100 is blocked by Apigee tool guardrail (requested @mcp.pageSizeText#). Retry with pageSize &lt;= 100.\",\"limit\":100,\"requested\":@mcp.pageSizeText#,\"enforcedBy\":\"Apigee\"}"}]}}</Payload>
+    </Set>
+  </FaultResponse>
+  <IgnoreUnresolvedVariables>true</IgnoreUnresolvedVariables>
+</RaiseFault>

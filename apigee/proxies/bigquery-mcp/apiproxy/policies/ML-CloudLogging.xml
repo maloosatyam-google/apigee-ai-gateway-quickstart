@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<MessageLogging continueOnError="true" enabled="true" name="ML-CloudLogging">
+  <DisplayName>ML-CloudLogging</DisplayName>
+  <CloudLogging>
+    <LogName>projects/{organization.name}/logs/apigee</LogName>
+    <Message contentType="application/json">
+      {
+        "organizationName": "{organization.name}",
+        "environmentName": "{environment.name}",
+        "apiProxyName": "{apiproxy.name}",
+        "apiProxyRevision": "{apiproxy.revision}",
+        "proxyPathSuffix": "{proxy.pathsuffix}",
+        "trackingId": "{messageid}",
+        "userEmail": "{firstnonnull(developer.email,verifyapikey.VA-VerifyAPIKey.developer.email)}",
+        "developerEmail": "{firstnonnull(developer.email,verifyapikey.VA-VerifyAPIKey.developer.email)}",
+        "developerApp": "{firstnonnull(developer.app.name,verifyapikey.VA-VerifyAPIKey.app.name)}",
+        "apiProduct": "{firstnonnull(apiproduct.name,verifyapikey.VA-VerifyAPIKey.apiproduct.name)}",
+        "mcpMethod": "{parsepayload.PP-MCP.json-rpc.request.method}",
+        "mcpOperation": "{parsepayload.PP-MCP.operation}",
+        "mcpTool": "{mcp.tool}",
+        "targetProvider": "bigquery-mcp",
+        "request": "{escapeJSON(flow.requestContent)}",
+        "response": "{escapeJSON(flow.logResponse)}",
+        "responseContent": "{escapeJSON(flow.responseContent)}",
+        "requestVerb": "{request.verb}",
+        "clientIp": "{client.ip}",
+        "clientReceivedStartTime": "{client.received.start.time}",
+        "clientReceivedStartTimeEpoch": "{client.received.start.timestamp}",
+        "clientReceivedEndTimeEpoch": "{client.received.end.timestamp}",
+        "responseStatusCode": "{response.status.code}",
+        "errorStatusCode": "{error.status.code}",
+        "targetName": "{target.name}",
+        "targetUrl": "{target.url}",
+        "targetSentStartTimeEpoch": "{target.sent.start.timestamp}",
+        "targetReceivedEndTimeEpoch": "{target.received.end.timestamp}",
+        "faultName": "{fault.name}",
+        "errorMessage": "{escapeJSON(error.message)}"
+      }
+    </Message>
+    <ResourceType>api</ResourceType>
+  </CloudLogging>
+</MessageLogging>
