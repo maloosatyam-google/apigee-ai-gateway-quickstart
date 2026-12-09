@@ -7,9 +7,9 @@ This document outlines the architecture and capabilities of **Apigee X** (`ai-ga
 
 ## 1. Apigee X Platform Capabilities
 
-### 1.1 Managed Autoscaling for Long-Running Model Calls (`99.99%` SLA)
+### 1.1 Managed Autoscaling for Long-Running Model Calls (Up to `99.99%` SLA)
 - **Workload profile:** Model and agent requests carry large context payloads and hold connections, TLS state, and streaming buffers open for **`30–300 seconds`** during extended thinking and Server-Sent Events (SSE) generation, often across concurrent subagents.
-- **Managed scaling:** Apigee X scales multi-zone runtime capacity automatically for both throughput and concurrent long-lived streams, backed by distributed quota counters, cached encrypted KVMs, and zero-downtime revision rollbacks — without managing Kubernetes HPA rules, worker pools, PostgreSQL connection pools, or Redis clusters.
+- **Managed scaling:** Apigee X scales runtime capacity automatically (with SLAs **up to `99.99%`** depending on topology/tier) for both throughput and concurrent long-lived streams, backed by distributed quota counters, cached encrypted KVMs, and zero-downtime revision rollbacks — without managing Kubernetes HPA rules, worker pools, PostgreSQL connection pools, or Redis clusters.
 
 ### 1.2 Private Cloud Perimeter & Keyless IAM
 - **Private networking & edge security:** Northbound and southbound **Private Service Connect (PSC)**, **VPC Service Controls (VPC-SC)**, **CMEK**, and **Cloud Armor WAAP / DDoS** protection keep prompts and agent payloads inside your Google Cloud boundary without traversing third-party SaaS infrastructure.
@@ -35,7 +35,8 @@ This document outlines the architecture and capabilities of **Apigee X** (`ai-ga
 - **Custom Reports, Looker Studio & Management APIs:**
   - **Custom Reports:** Combine built-in and `DataCapture` dimensions/metrics in the Apigee UI or `/reports` REST API ([`terraform/analytics.tf`](../terraform/analytics.tf)).
   - **One-Click Looker Studio Integration:** Open any Custom Report directly in **Looker Studio (Data Studio)** from the Apigee Console.
-  - **Custom Dashboards via Management APIs:** Query aggregated metrics programmatically via the **Apigee Stats API** (`GET /v1/organizations/{org}/environments/{env}/stats/{dimensions}`), alongside **`TraceCapture` (Cloud Trace / OpenTelemetry)** and **`PostClientFlow` `MessageLogging`**.
+  - **Custom Dashboards via Management APIs:** Query aggregated metrics programmatically via the **Apigee Stats API** (`GET /v1/organizations/{org}/environments/{env}/stats/{dimensions}`), alongside **`TraceCapture` (Cloud Trace / OpenTelemetry)**.
+- **Structured Audit Logging (`MessageLogging`) & Configurable PII Masking:** `PostClientFlow` `MessageLogging` streams structured request/response audit logs asynchronously after the client response completes, and can be configured to mask or de-identify PII before storage (via proxy JavaScript/policy variable redaction, Model Armor + Cloud Sensitive Data Protection de-identification templates, or Cloud Logging SDP rules) — alongside Apigee's built-in `debugmask` (JSONPath, XPath, and `private.*` redaction) for Debug/Trace sessions.
 
 ---
 
@@ -54,7 +55,8 @@ This document outlines the architecture and capabilities of **Apigee X** (`ai-ga
 | **Cross-Provider `429`/`5xx` Failover** | `TargetEndpoint` status/fault handling & `ServiceCallout` | Fallback callout (`SC-FallbackModel`) and response normalization executed prior to `PostFlow` costing, guardrails, and analytics. |
 | **FinOps Token Costing & Spend Caps** | Encrypted `KVM`, distributed `Quota` & `Apigee Monetization` | KVM rate card ([`apigee/config/rate_card.json`](../apigee/config/rate_card.json)) + `CalculateCost.js` (uncached, cached, and thinking token normalization) + micro-dollar `Quota` (`QC-EnforceBudgetLimit` / `QC-DeductBudget`). |
 | **MCP Tool Governance (`bigquery-mcp`)** | `ParsePayload` (`<Protocol>MCP</Protocol>`), `payloadOperationGroup` & `Quota` | Conditional flows for keyless `initialize`/`ping` handshakes, `-32601` method allowlists, and `pageSize <= 100` MCP `isError: true` checks ([`apigee/proxies/bigquery-mcp`](../apigee/proxies/bigquery-mcp)). |
-| **Analytics & Custom Reporting** | `19` metrics × `68` dimensions (`14-month` retention), Custom Reports, Looker Studio, `/stats` API, `TraceCapture`, `MessageLogging` | `analytics_enabled = true` on PAYG environments ([`terraform/apigee.tf`](../terraform/apigee.tf)); `DataCollector` resources + `DataCapture` policy + custom report definitions ([`terraform/analytics.tf`](../terraform/analytics.tf)). |
+| **Analytics & Custom Reporting** | `19` metrics × `68` dimensions (`14-month` retention), Custom Reports, Looker Studio, `/stats` API, `TraceCapture` | `analytics_enabled = true` on PAYG environments ([`terraform/apigee.tf`](../terraform/apigee.tf)); `DataCollector` resources + `DataCapture` policy + custom report definitions ([`terraform/analytics.tf`](../terraform/analytics.tf)). |
+| **Audit Logging (`MessageLogging`) & PII Masking** | `PostClientFlow` `MessageLogging`, built-in `debugmask` (Debug/Trace JSONPath/XPath/`private.*` masking), Cloud SDP & Cloud Logging | `ML-CloudLogging` payload configuration; optional PII masking configured via proxy JS/policy variable sanitization, Model Armor / Cloud SDP de-identification templates, or Cloud Logging router rules. |
 
 ---
 
@@ -62,20 +64,21 @@ This document outlines the architecture and capabilities of **Apigee X** (`ai-ga
 
 | Dimension | Apigee X (`ai-gateway-v1` + `bigquery-mcp`) | LiteLLM (Self-Hosted OSS) | Bifrost (Self-Hosted OSS) | OpenRouter (SaaS) | Portkey (SaaS / Hybrid) |
 |---|---|---|---|---|---|
-| **Runtime & Autoscaling** | Google-managed autoscaling (`99.99%` SLA); zero VMs or DBs | Self-managed K8s HPA + Postgres/Redis scaling & SSE drain config | Self-managed K8s HPA + Go containers & backing store | Multi-tenant SaaS scaling | Managed SaaS (or self-managed K8s in hybrid) |
+| **Runtime & Autoscaling** | Google-managed autoscaling (up to `99.99%` SLA); zero VMs or DBs | Self-managed K8s HPA + Postgres/Redis scaling & SSE drain config | Self-managed K8s HPA + Go containers & backing store | Multi-tenant SaaS scaling | Managed SaaS (or self-managed K8s in hybrid) |
 | **Data Perimeter & Networking** | PSC, VPC-SC, CMEK & Cloud Armor WAAP | Self-managed VPC, LB, WAF & DB security | Self-managed VPC, LB & WAF | 3P SaaS data path | 3P SaaS data path unless self-hosted |
 | **GCP Upstream Auth** | `<GoogleAccessToken>` keyless IAM + `private.*` KVM | Container Workload Identity / SA config | IAM / keys in config | Static keys or OpenRouter credits | Keys stored in Portkey vault |
-| **Multi-Provider SDK Translation** | Configured via proxy mediation policies & JS (`apigee-skills` / quickstart) | Built-in Python adapters (100+ providers) | Built-in Go adapters | Built-in across hosted catalog | Built-in provider adapters |
+| **Multi-Provider SDK Translation** | Configured via proxy mediation policies & JS ([`apigee-skills`](https://github.com/maloosatyam-google/apigee-skills) / quickstart) | Built-in Python adapters (100+ providers) | Built-in Go adapters | Built-in across hosted catalog | Built-in provider adapters |
 | **Routing, Canary & Failover** | Configured via `ServiceCallout` + JS driven by API Product attributes | Built-in YAML router, retries & fallbacks | Built-in weighted & fallback routing | Built-in provider ordering & `/auto` | Built-in conditional, canary & fallback rules |
 | **Prompt & Live-SSE Guardrails** | Built-in Model Armor (`SanitizeUserPrompt` + SSE `<ContinuousScan>`) | 3P guardrail plugins (SSE buffered or post-stream) | Middleware plugins | Moderation flags | External guardrail webhooks |
 | **Token Quotas & Spend Controls** | Built-in `LLMTokenQuota` / `PromptTokenLimit` + configured KVM rate card & micro-dollar `Quota` | Redis TPM/RPM + Postgres virtual-key budgets | Rate-limit & budget plugins | Per-key credit limits | Virtual-key rate & budget limits |
 | **External API Monetization** | Built-in Apigee Monetization (rate plans, billing, portal) | Internal cost tracking | Internal cost tracking | Consumer credit billing | Internal chargeback |
-| **Analytics, Reporting & Dashboards** | Built-in (`19` metrics × `68` dimensions, `14-month` retention) + `DataCapture` + Custom Reports + 1-click Looker Studio + `/stats` API + Cloud Trace/Logging | Callback exporters (Langfuse, Prometheus, OTel) + self-managed DB retention | Prometheus / OTel exporters | Activity & spend logs in SaaS UI | SaaS analytics UI + log/OTel export |
+| **Analytics, Reporting & Dashboards** | Built-in (`19` metrics × `68` dimensions, `14-month` retention) + `DataCapture` + Custom Reports + 1-click Looker Studio + `/stats` API + `TraceCapture` | Callback exporters (Langfuse, Prometheus, OTel) + self-managed DB retention | Prometheus / OTel exporters | Activity & spend logs in SaaS UI | SaaS analytics UI + log/OTel export |
+| **Audit Logging & PII Data Masking** | `PostClientFlow` `MessageLogging` + built-in `debugmask` (Trace) + configurable PII masking (proxy JS/policies, Model Armor / Cloud SDP de-identify, Cloud Logging SDP) | Presidio / custom Python callback masking before DB/log export | Custom Go middleware masking | Prompt-logging opt-out; no custom PII redaction rules | PII redaction guardrails & enterprise log filters |
 | **REST + LLM + MCP Unification** | Single control plane (`operationGroup` + `llmOperationGroup` + `payloadOperationGroup` + API Hub) | LLM-focused (beta MCP pass-through) | LLM-focused (basic MCP) | LLM-only | AI/MCP-focused |
 
 ---
 
-## 4. API-Driven Control Plane & Apigee X Skills (`apigee-skills`)
+## 4. API-Driven Control Plane & Apigee X Skills ([`apigee-skills`](https://github.com/maloosatyam-google/apigee-skills))
 
 Every layer of Apigee X is declarative and API-addressable:
 - **Declarative Proxy Bundles:** Proxy policies (XML) and mediation scripts (JavaScript) live in Git, validate offline, and deploy as immutable, versioned revisions.
@@ -88,36 +91,25 @@ flowchart LR
     Skills -->|"Scaffold & Validate<br/>(0 errors, 0 warnings)"| Bundle["Declarative Proxy Bundles<br/>XML Policies · JS Mediators · Targets<br/>(ai-gateway-v1, bigquery-mcp)"]
     Skills -->|"Apigee Management API<br/>& Terraform"| Control["API-Driven Control Plane<br/>API Products · Encrypted KVMs<br/>Model Armor · Developers & Apps"]
 
-    Bundle --> Runtime["Apigee X Runtime (99.99% SLA)<br/>Managed Autoscaling"]
+    Bundle --> Runtime["Apigee X Runtime (Up to 99.99% SLA)<br/>Managed Autoscaling"]
     Control -->|"Hot-Updated via API"| Runtime
 ```
 
-### Automating Build & Day-2 Operations with `apigee-skills`
-Deploy this repository directly with `./scripts/setup.sh`, or use the **Apigee X Skills (`apigee-skills`)** in an AI coding assistant (Google Antigravity, Gemini CLI, Claude Code) to generate and manage configurations over the Apigee Management API:
+### Automating Build & Day-2 Operations with [`apigee-skills`](https://github.com/maloosatyam-google/apigee-skills)
+Deploy this repository directly with `./scripts/setup.sh`, or install **[`apigee-skills`](https://github.com/maloosatyam-google/apigee-skills)** in an AI coding assistant (Google Antigravity, Gemini CLI, Claude Code, GitHub Copilot, Cursor) to generate and manage configurations over the Apigee Management API:
 
-1. **`apigee-x-provisioning`** — Provisions Apigee X, PSC networking, HTTPS Load Balancer (`timeout_sec = 300`), IAM, Model Armor templates, and API Hub via Terraform.
-2. **`apigee-ai-gateway` (`scaffold_ai_gateway.py`)** — Generates multi-provider AI Gateway bundles, `-stream-target` SSE endpoints, OpenAI/Claude/Gemini mediation scripts, KVM `rate_card.json`, and `llmOperationGroup` API Products (`--claude --openai --auto-route --canary --fallback-model --cost --budget --armor-region`).
-3. **`apigee-mcp-gateway` (`scaffold_mcp_proxy.py`)** — Generates MCP proxies (such as [`bigquery-mcp`](../apigee/proxies/bigquery-mcp)) with `ParsePayload`, keyless handshakes, method allowlists, argument guardrails, and per-persona `payloadOperationGroup` API Products.
-4. **`apigee-proxy-builder` (`recommend_policies.py`, `validate_bundle.py --strict`)** — Maps requirements to Apigee policies and statically validates XML references, `<Condition>` expressions, and `<EventFlow>` constraints offline.
-5. **`apigee-proxy-lifecycle` (`apigee_ctl.py`, `bundle_edit.py`)** — Executes Day-2 changes via the Apigee Management API without proxy redeployment:
+1. **[`apigee-x-provisioning`](https://github.com/maloosatyam-google/apigee-skills/tree/main/skills/apigee-x-provisioning)** — Provisions Apigee X, PSC networking, HTTPS Load Balancer (`timeout_sec = 300`), IAM, Model Armor templates, and API Hub via Terraform.
+2. **[`apigee-ai-gateway`](https://github.com/maloosatyam-google/apigee-skills/tree/main/skills/apigee-ai-gateway) (`scaffold_ai_gateway.py`)** — Generates multi-provider AI Gateway bundles, `-stream-target` SSE endpoints, OpenAI/Claude/Gemini mediation scripts, KVM `rate_card.json`, and `llmOperationGroup` API Products (`--claude --openai --auto-route --canary --fallback-model --cost --budget --armor-region`).
+3. **[`apigee-mcp-gateway`](https://github.com/maloosatyam-google/apigee-skills/tree/main/skills/apigee-mcp-gateway) (`scaffold_mcp_proxy.py`)** — Generates MCP proxies (such as [`bigquery-mcp`](../apigee/proxies/bigquery-mcp)) with `ParsePayload`, keyless handshakes, method allowlists, argument guardrails, and per-persona `payloadOperationGroup` API Products.
+4. **[`apigee-proxy-builder`](https://github.com/maloosatyam-google/apigee-skills/tree/main/skills/apigee-proxy-builder) (`recommend_policies.py`, `validate_bundle.py --strict`)** — Maps requirements to Apigee policies and statically validates XML references, `<Condition>` expressions, and `<EventFlow>` constraints offline.
+5. **[`apigee-proxy-lifecycle`](https://github.com/maloosatyam-google/apigee-skills/tree/main/skills/apigee-proxy-lifecycle) (`apigee_ctl.py`, `bundle_edit.py`)** — Executes Day-2 changes via the Apigee Management API without proxy redeployment:
    - Update KVM rate cards (`kvm-put ai-gateway-config rate-card`).
    - Update model entitlements, `/auto` targets, quotas, or canary weights (`product-apply`).
    - Diff deployed revisions, run Debug/Trace sessions, and roll back revisions.
 
 ---
 
-## 5. Architecture Selection by Use Case
-
-| Workload / Requirement | Architecture |
-|---|---|
-| Rapid prototyping across 100+ hosted open-weight and commercial models with unified credit billing | **OpenRouter** |
-| Lightweight self-hosted container for OpenAI SDK normalization across multiple model APIs | **LiteLLM** or **Bifrost** |
-| Managed SaaS prompt observability and routing UI | **Portkey** |
-| Managed `99.99%` autoscaling runtime, private GCP perimeter (PSC, VPC-SC, keyless IAM), live-SSE Model Armor guardrails, `14-month` built-in analytics, API monetization, and unified governance across REST APIs, LLMs, and MCP servers | **Apigee X (`ai-gateway-v1` + `bigquery-mcp`)** |
-
----
-
-## 6. SDK & Agent Quickstart
+## 5. SDK & Agent Quickstart
 
 ### OpenAI Python SDK (Chat, Auto-Routing, Claude Mediation, Responses & Embeddings)
 ```python
@@ -203,7 +195,7 @@ resp = client.models.generate_content(
 
 ---
 
-## 7. Analytics API & BigQuery FinOps Queries
+## 6. Analytics API & BigQuery FinOps Queries
 
 ### Query Aggregated Metrics via the Apigee Stats Management API
 ```bash
