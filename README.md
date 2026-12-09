@@ -1,6 +1,6 @@
 # Apigee X AI Gateway Quickstart (Terraform)
 
-A customer-shareable, end-to-end Terraform repository that provisions **Apigee X** (non-peered / Private Service Connect), a dedicated **Proxy Runtime Service Account**, **Model Armor** prompt & live-SSE response sanitization templates, **Environment KVMs** (FinOps model rate card + encrypted external provider keys), shared **Data Collectors**, a **Custom LLM Consumption Report**, **API Products** (with per-model `LLMTokenQuota`, micro-dollar spend caps, dynamic `/auto` routing, canary splits, and automatic failover), **Developer**, **Developer App**, and deploys **three production-ready AI Gateway proxies**:
+A customer-shareable, end-to-end Terraform repository that provisions **Apigee X** (non-peered / Private Service Connect), a dedicated **Proxy Runtime Service Account**, **Model Armor** prompt & live-SSE response sanitization templates, **Environment KVMs** (FinOps model rate card + encrypted external provider keys), shared **Data Collectors**, a **Custom LLM Consumption Report**, **API Products** (with per-model `LLMTokenQuota`, micro-dollar spend caps, dynamic `/auto` routing, canary splits, and automatic failover), **Developer**, **Developer App**, and deploys **four production-ready AI & MCP Gateway proxies**:
 
 1. **`ai-gateway-v1` (`/ai/v1`) — Flagship Universal Multi-Provider AI Gateway**
    - **Polyglot Wire Compatibility:** OpenAI `/v1/chat/completions` (buffered, SSE, and full bidirectional `tools`/`tool_calls` ↔ Claude `tool_use` mediation), OpenAI `/v1/responses`, OpenAI `/v1/embeddings`, Gemini native (`/models/{m}:generateContent` & `:streamGenerateContent?alt=sse`), Anthropic Messages (`/v1/messages` & `/messages` with automatic Vertex `anthropic-beta` filtering), `GET /v1/models`, and `GET /api/hello`.
@@ -13,7 +13,7 @@ A customer-shareable, end-to-end Terraform repository that provisions **Apigee X
    - Connects AI agents (Gemini CLI, Antigravity, Claude Code/Desktop, ADK) to **Google Cloud's Managed BigQuery MCP Server (`https://bigquery.googleapis.com/mcp`)** using keyless `<GoogleAccessToken>` IAM (`roles/bigquery.jobUser` + `roles/bigquery.dataViewer`).
    - Enforces **JSON-RPC 2.0 MCP protocol hygiene** (`ParsePayload`, keyless `initialize`/`ping` handshake, `-32601` method allowlist), **per-tool RBAC** via `payloadOperationGroup` (allowing read-only discovery & `execute_sql_readonly` while blocking mutating `execute_sql` and `cancel_job` at the gateway), **per-tool quotas**, **argument guardrails** (`pageSize <= 100` returned as structured MCP `isError: true`), OAuth Protected Resource Metadata (`/.well-known/oauth-protected-resource/bigquery/mcp`), and structured Cloud Logging.
 
-> **Comparing against LiteLLM, Bifrost, OpenRouter, or Portkey?** Read the deep technical comparison in **[docs/WHY_APIGEE_AI_GATEWAY.md](docs/WHY_APIGEE_AI_GATEWAY.md)**.
+> **Evaluating Apigee X vs. LiteLLM, Bifrost, OpenRouter, or Portkey?** Read **[docs/WHY_APIGEE_AI_GATEWAY.md](docs/WHY_APIGEE_AI_GATEWAY.md)** for an architectural comparison of Apigee X's built-in platform capabilities, configurable gateway patterns, and API-first automation with Apigee Skills.
 
 ---
 
@@ -94,7 +94,7 @@ flowchart LR
 
    > **Note:** Provisioning a brand-new Apigee X organization and instance takes ~30–45 minutes, and the Google-managed SSL certificate for the external HTTPS Load Balancer can take ~5–20 minutes to become `ACTIVE`.
 
-3. **Run the full end-to-end verification suite (all 3 proxies) & generate the interactive HTML report:**
+3. **Run the full end-to-end verification suite (all 4 proxies) & generate the interactive HTML report:**
 
    ```bash
    ./scripts/verify.sh

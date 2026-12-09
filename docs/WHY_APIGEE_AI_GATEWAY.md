@@ -1,155 +1,143 @@
-# Why Apigee X for Enterprise AI Gateway?
-### Technical Comparison: Apigee X (`ai-gateway-v1`) vs. LiteLLM, Bifrost, OpenRouter, and Portkey
+# Why Apigee X for Enterprise AI & MCP Gateways
+### Architectural Comparison: Apigee X vs. LiteLLM, Bifrost, OpenRouter, and Portkey
 
-As organizations scale from single-model prototypes to multi-provider AI platforms, coding agents, and customer-facing copilots, platform teams face a critical architectural choice: **deploy a standalone LLM proxy / third-party SaaS router** (such as **LiteLLM**, **Bifrost**, **OpenRouter**, or **Portkey**) or **standardize on an enterprise API & AI control plane with Apigee X (`ai-gateway-v1`)**.
+As organizations scale from single-model prototypes to multi-provider AI platforms, coding assistants, and tool-using agents, platform teams typically evaluate **standalone LLM routers** (**LiteLLM**, **Bifrost**, **OpenRouter**, **Portkey**) alongside **enterprise API control planes** (**Apigee X**).
 
-This document provides an engineering-first comparison of how `ai-gateway-v1` in this repository stacks up against standalone AI gateways — and specifically **where Apigee X uniquely shines**.
+These tools solve different layers of the stack:
+- **Standalone LLM routers** focus on quick developer onboarding with pre-packaged OpenAI SDK adapters and YAML/SaaS routing rules.
+- **Apigee X** provides a **managed, planet-scale API, AI, and MCP control plane** where native Google Cloud security, streaming guardrails, token quotas, and MCP authorization combine with **composable, API-driven proxy configurations**.
 
----
-
-## 1. Executive Summary: Why Standalone LLM Gateways Hit a Wall at Enterprise Scale
-
-Standalone AI gateways fall into two operational models, each carrying structural trade-offs in production:
-
-1. **Self-Hosted OSS Proxies (LiteLLM, Bifrost)**
-   - **LiteLLM** offers broad Python model wrappers, but in production your team owns container scaling, Python event-loop memory pressure on long-lived SSE streams, **PostgreSQL** connection pools for virtual keys/spend logs, and **Redis** clusters for distributed rate limiting. When Postgres or Redis degrades, **every LLM call across the company stalls or fails**.
-   - **Bifrost** solves Python proxy overhead with a fast Go runtime, but remains a standalone proxy binary: platform teams must still stitch together enterprise WAF/DDoS protection, Private Service Connect, secret rotation, OAuth/OIDC federation, enterprise API cataloging, and separate gateways for REST APIs and MCP tool servers.
-2. **Third-Party Multi-Tenant SaaS Routers (OpenRouter, Portkey Cloud)**
-   - Every prompt, proprietary source-code file, customer record, and agent tool call leaves your cloud perimeter and traverses a **third-party SaaS intermediary** — creating immediate data-residency, HIPAA/PCI/SOC2, and VPC Service Controls blockers for regulated enterprises, alongside per-token markups or per-request SaaS platform fees.
-
-**Apigee X (`ai-gateway-v1`) eliminates both failure modes:**
-- **Zero databases or containers to manage** — Google operates the planet-scale distributed runtime (`99.99%` SLA) with built-in distributed quotas, encrypted KVMs, analytics, and zero-downtime revision rollbacks.
-- **Zero third-party SaaS data hop** — Prompts flow privately inside your Google Cloud perimeter over **Private Service Connect (PSC)** directly to Vertex AI (Gemini & Anthropic Claude) via **keyless GCP IAM (`<GoogleAccessToken>`)**, while optional external providers (`OpenAI`, `Anthropic 1P`, `Mistral`, `DeepSeek`, `Azure OpenAI`) are called directly from Apigee using encrypted, trace-masked environment KVMs.
-- **One control plane for REST APIs + LLMs + MCP Agent Tools** — Govern every model, REST microservice, and Model Context Protocol (MCP) tool server with the same API Products, Developer Apps, Cloud Armor WAF, API Hub catalog, Cloud Trace spans, and Cloud Logging → BigQuery pipeline.
+This guide covers Apigee X's built-in platform capabilities, what you configure in Apigee, how it compares to standalone gateways, and how **Apigee's API-first model + Apigee X Skills (`apigee-skills`)** simplify building and operating those configurations.
 
 ---
 
-## 2. Head-to-Head Capability Matrix
+## 1. Core Apigee X Platform Capabilities
 
-| Capability | Apigee X (`ai-gateway-v1`) | LiteLLM (Self-Hosted) | Bifrost (Self-Hosted) | OpenRouter (SaaS) | Portkey (SaaS / Hybrid) |
+### 1.1 Managed Autoscaling for Long-Running, Resource-Intensive Model Calls (`99.99%` SLA)
+- **LLM & agent calls are far heavier than standard REST APIs:** A typical REST request finishes in tens of milliseconds with small JSON payloads. Model calls send megabyte-scale context windows and hold connections, TLS state, and streaming buffers open for **`30–300 seconds`** during extended thinking and SSE token generation — often multiplied across parallel subagents.
+- **Self-hosted gateways require manual scaling across multiple tiers:** On **LiteLLM** or **Bifrost**, long-running I/O-bound streams quickly exhaust worker concurrency and memory while CPU-based Kubernetes HPA lags behind; scaling proxy pods out also multiplies connection pressure on **PostgreSQL** and **Redis**, and scaling down risks dropping active streams without custom drain logic.
+- **Apigee X scales automatically (`99.99%` SLA):** Google automatically scales the multi-zone Apigee X runtime to absorb concurrent long-lived model streams and traffic bursts, backed by built-in distributed quota enforcement, cached encrypted KVMs, and zero-downtime revision rollbacks — **zero HPA/KEDA rules, node pools, Postgres connection pools, or Redis clusters to size or operate**.
+
+### 1.2 Private Cloud Perimeter & Keyless IAM
+- Multi-tenant SaaS routers (**OpenRouter**, **Portkey Cloud**) route prompts, source code, and agent payloads through a third-party cloud — often conflicting with VPC Service Controls (VPC-SC), HIPAA, PCI-DSS, or regional data-residency requirements.
+- **Apigee X keeps AI traffic inside your cloud security boundary:**
+  - **Private Service Connect (PSC)** (northbound and southbound), **VPC-SC**, **CMEK**, and **Cloud Armor WAAP / DDoS** at the global load balancer.
+  - **Keyless `<GoogleAccessToken>` authentication:** Apigee mints short-lived IAM tokens from a dedicated service account (`apigee-ai-gateway-sa`) to call Vertex AI (Gemini, Anthropic Claude, Embeddings), Model Armor, and Google Cloud's Managed BigQuery MCP Server — **zero standing JSON keys**.
+  - **Trace-masked secrets for external 1P providers:** Encrypted environment KVMs load third-party keys (OpenAI, Anthropic 1P, Mistral, DeepSeek, Azure) into `private.*` variables, which Apigee automatically redacts from Debug/Trace sessions.
+
+### 1.3 Native Streaming, Model Armor & MCP Runtime Policies
+Apigee X provides built-in runtime policies for performance-critical AI and agent enforcement:
+- **Chunked SSE `<EventFlow content-type="text/event-stream">`:** Streams Server-Sent Events incrementally without buffering full responses in memory.
+- **Google Cloud Model Armor (`SanitizeUserPrompt` & `SanitizeModelResponse`):** Screens prompts before calling the model and scans live SSE token streams mid-flight via `<ContinuousScan>true</ContinuousScan>` over Google-internal networking (Prompt Injection, Jailbreak, RAI, Malicious URIs, and Cloud SDP PII).
+- **Token & Semantic Policies:** Built-in `LLMTokenQuota` (buffered + SSE), `PromptTokenLimit`, and `SemanticCacheLookup` / `SemanticCachePopulate` backed by Vertex AI Vector Search.
+- **MCP Protocol Awareness (`ParsePayload` + `payloadOperationGroup`):** Parses JSON-RPC 2.0 Model Context Protocol (`<Protocol>MCP</Protocol>`) payloads natively and enforces **per-tool authorization and quotas** directly from Apigee API Products.
+
+### 1.4 Unified Governance Across REST APIs, LLMs, and MCP Tools
+Production AI agents call **LLMs**, **MCP tool servers** (`bigquery-mcp`), and **REST/gRPC microservices** together. Instead of operating one gateway for models and a separate gateway for APIs, Apigee X governs all three on a single plane:
+- **Unified API Products & Credentials:** One Developer App credential can authorize REST paths (`operationGroup`), LLM models (`llmOperationGroup`), and individual MCP tools (`payloadOperationGroup`).
+- **Enterprise Monetization & Cataloging:** Built-in **Apigee Monetization** (rate plans, prepaid/postpaid billing, developer portal) and **Google Cloud API Hub** discovery (including **AI Performance** and **Tool Performance** dashboards).
+
+### 1.5 Built-In Analytics (`19` Metrics × `68` Dimensions, `14-Month` Retention), `DataCapture` & Custom Reporting
+Standalone OSS proxies typically require deploying and maintaining a separate observability store (Langfuse, Prometheus/Grafana, ClickHouse, or Postgres) — plus managing table partitioning and retention — just to answer basic traffic, latency, and team-usage questions. Apigee X includes a managed analytics engine with **14 months of data retention**:
+
+- **`14-Month` Managed Retention (Subscription & PAYG):**
+  - **Subscription orgs:** Apigee API Analytics is included out of the box with **14 months** of retention.
+  - **Pay-as-you-go (`PAYG`) orgs:** Core infrastructure metrics flow to Cloud Monitoring across all tiers, while full Apigee API Analytics — with the same **14-month retention** — is enabled via the **API Analytics add-on** on `INTERMEDIATE` or `COMPREHENSIVE` environments (enabled automatically by [`terraform/apigee.tf`](../terraform/apigee.tf)).
+- **Default Telemetry (`19` Built-In Metrics across `68` Dimensions — Zero Policy Config):** Every API, LLM, and MCP call automatically records **19 metrics** — traffic (`message_count`, `tps`), hop-by-hop latency (`total_response_time`, `target_response_time`, `request_processing_latency`, `response_processing_latency`), payload sizes (`request_size`, `response_size`), errors & cache (`is_error`, `policy_error`, `target_error`, `cache_hit`, `ax_cache_executed`, `ax_cache_l1_count`), and `5` monetization metrics — sliceable across **68 built-in dimensions** (`api_product`, `developer_app`, `developer_email`, `client_id`, `apiproxy`, `apiproxy_revision`, `target_host`, `response_status_code`, `target_response_code`, fault code/policy, geo country/city, user-agent/OS, and time buckets).
+- **Custom AI & Business Attributes via `DataCapture`:** Extend built-in analytics with typed **Data Collectors** (`STRING` for custom dimensions like resolved model, tenant ID, cost center, or MCP tool; `INTEGER`/`FLOAT` for custom metrics like prompt, cached, candidate, thinking, and total tokens) captured in buffered flows and live SSE `<EventFlow>` ([`terraform/analytics.tf`](../terraform/analytics.tf)).
+- **Custom Reports, One-Click Looker Studio (Data Studio) & Management API Dashboards:**
+  - **Custom Reports:** Combine built-in dimensions (`api_product`, `developer_app`, `developer_email`) with `DataCapture` metrics (`sum(dc_total_token_count)`) in the Apigee UI or via the `/reports` REST API (provisioned automatically in [`terraform/analytics.tf`](../terraform/analytics.tf)).
+  - **One-Click Looker Studio Integration:** Export any Custom Report directly into **Looker Studio (Data Studio)** with one click from the Apigee Console for executive FinOps and chargeback reporting — zero ETL required.
+  - **Custom Dashboards via Management APIs:** Query aggregated stats and time-series directly over the **Apigee Stats API** (`GET /v1/organizations/{org}/environments/{env}/stats/{dimensions}`) to power internal developer portals, custom BI dashboards, or billing jobs, complemented by **`TraceCapture` (Cloud Trace / OpenTelemetry)** and **`PostClientFlow` `MessageLogging`**.
+
+---
+
+## 2. Architecture Breakdown: Built-In Capabilities vs. Apigee Configuration
+
+Apigee X separates **native platform primitives** from **composable proxy and API Product configurations**. Knowing what works out of the box versus what you configure in your proxy bundle helps teams plan implementation cleanly:
+
+| Capability | Built-In Platform Primitive | What You Configure in Apigee (Included in This Quickstart) |
+|---|---|---|
+| **Managed Autoscaling, Networking & Edge Security** | Apigee X autoscaling runtime, PSC, VPC-SC, CMEK, Cloud Armor WAAP | Terraform infrastructure ([`terraform/apigee.tf`](../terraform/apigee.tf), [`terraform/routing.tf`](../terraform/routing.tf)) with `timeout_sec = 300` on the HTTPS Load Balancer for long-running reasoning streams. |
+| **Client Authentication & Attribution** | `VerifyAPIKey`, `OAuthV2`, `VerifyJWT`, Developer/App identity | Multi-header extraction (`ExtractVariables` / JS) when accepting keys across different SDK conventions (`Authorization: Bearer`, `x-api-key`, `x-apikey`, `api-key`). |
+| **Upstream Provider Authentication** | `<GoogleAccessToken>` for keyless GCP IAM; encrypted KVMs | `<Authentication>` block on GCP `TargetEndpoint`s; `KeyValueMapOperations` (`private.*`) + `AssignMessage` header injection for external 1P providers. |
+| **Server-Sent Events (SSE) Streaming** | `<EventFlow content-type="text/event-stream">` runtime | Dedicated `-stream-target` `TargetEndpoint`s (`response.streaming.enabled=true`, `300s` timeouts) and `<= 4` streaming-compatible policies in `<EventFlow><Response>`. |
+| **Prompt & Live-SSE Guardrails** | `SanitizeUserPrompt` & `SanitizeModelResponse` (`ContinuousScan`) | Regional Model Armor templates ([`terraform/model_armor.tf`](../terraform/model_armor.tf)) + request prompt extraction for non-Gemini wire formats. |
+| **Token Rate Limiting** | `LLMTokenQuota` & `PromptTokenLimit` policies | Policy XML binding `Identifier` / `LLMModelSource` + per-model token limits in the API Product's `llmOperationGroup`. |
+| **Multi-Provider Wire Mediation** *(OpenAI ↔ Claude ↔ Gemini, `tools`, `/v1/responses`, `/v1/embeddings`)* | Programmable `JavaScript`, `AssignMessage` & conditional `RouteRule` engine | Request/response mediation scripts and per-provider `TargetEndpoint`s ([`apigee/proxies/ai-gateway-v1`](../apigee/proxies/ai-gateway-v1)) — including OpenAI `tools`/`tool_calls` ↔ Claude `tool_use`, `-YYYYMMDD` → `@YYYYMMDD` normalization, and Vertex `anthropic-beta` header filtering. |
+| **Smart Routing (`/auto`), Tiers (`low`/`medium`/`high`) & Canary Splits** | `ServiceCallout`, `JavaScript`, and API Product custom attributes | Classifier callout (`SC-ModelRouter`) and routing/canary scripts driven by API Product attributes (`routing.categories`, `routing.model.*`, `routing.canary.rules`) — so Day-2 routing updates require **no proxy redeployment**. |
+| **Cross-Provider `429`/`5xx` Failover** | `TargetEndpoint` status/fault handling & `ServiceCallout` | Configured fallback sequence (`SC-FallbackModel` + response normalization) wired before `PostFlow` so recovered responses retain full costing, guardrails, and analytics. |
+| **FinOps Token Costing & Spend Caps** | Encrypted `KVM`, distributed `Quota`, and `Apigee Monetization` | KVM rate card ([`apigee/config/rate_card.json`](../apigee/config/rate_card.json)) + `CalculateCost.js` (normalizing uncached, cached, and thinking tokens across Gemini/Claude/OpenAI) + micro-dollar `Quota` (`QC-EnforceBudgetLimit` / `QC-DeductBudget`). |
+| **MCP Tool Governance (`bigquery-mcp`)** | `ParsePayload` (`<Protocol>MCP</Protocol>`), `payloadOperationGroup` per-tool RBAC & `Quota` | Conditional flows for keyless `initialize`/`ping` handshakes, `-32601` JSON-RPC method allowlists, and tool-argument business rules (`pageSize <= 100` returning MCP `isError: true`) in [`apigee/proxies/bigquery-mcp`](../apigee/proxies/bigquery-mcp). |
+| **Analytics, Custom Reporting & Observability** | **19 built-in metrics × 68 dimensions** (**14-month retention**; included in Subscription, add-on on PAYG `INTERMEDIATE`/`COMPREHENSIVE`), Custom Reports UI/API, **one-click Looker Studio**, `/stats` Management API, `TraceCapture` & `MessageLogging` | Enable `analytics_enabled = true` on PAYG environments ([`terraform/apigee.tf`](../terraform/apigee.tf)); add typed `DataCollector` resources + `DataCapture` policy ([`terraform/analytics.tf`](../terraform/analytics.tf)) for custom LLM/business fields and custom report definitions. |
+
+---
+
+## 3. Capability Comparison Across Gateways
+
+| Dimension | Apigee X (`ai-gateway-v1` + `bigquery-mcp`) | LiteLLM (Self-Hosted OSS) | Bifrost (Self-Hosted OSS) | OpenRouter (SaaS) | Portkey (SaaS / Hybrid) |
 |---|---|---|---|---|---|
-| **Managed Runtime & SLA** | **Google-managed 99.99% SLA** (zero DBs/VMs to run) | Self-managed Python + Postgres + Redis | Self-managed Go containers + backing store | Multi-tenant 3P SaaS | 3P SaaS (or paid self-hosted enterprise) |
-| **Data Sovereignty & Private Networking** | **Native PSC (northbound & southbound), VPC-SC, CMEK** | Manual VPC + IAM + DB encryption | Manual VPC + TLS | Prompts traverse 3P SaaS | Cloud SaaS hop unless self-hosted |
-| **Edge WAF & DDoS Protection** | **Native Cloud Armor WAAP + Global HTTPS LB** | Bring your own WAF/LB | Bring your own WAF/LB | SaaS-managed edge | SaaS-managed edge |
-| **Zero-Standing-Key Cloud Auth** | **Native `<GoogleAccessToken>` IAM** (zero JSON keys) + encrypted `private.*` KVM | Service Account JSON / Workload Identity setup | IAM / static keys in config | Static keys or OpenRouter credits | Stored provider keys in Portkey vault |
-| **Wire Protocols Supported** | **Polyglot:** OpenAI `/v1/chat/completions`, `/v1/responses`, `/v1/embeddings`, **Gemini native** (`:generateContent`/SSE), **Anthropic native** (`/v1/messages`/SSE), `/v1/models` | OpenAI-primary + partial pass-through endpoints | OpenAI-primary + Anthropic/GenAI compat | OpenAI-primary (+ basic `/messages` beta) | OpenAI-primary + provider pass-through |
-| **Cross-Wire Tool Mediation** | **Bidirectional** OpenAI `tools`/`tool_calls` ↔ Claude `tool_use` & Gemini `functionCall` (buffered + SSE) | OpenAI → provider (client locked to OpenAI wire) | OpenAI → provider | OpenAI → provider | OpenAI → provider |
-| **1P SDK Header Hygiene on Vertex** | **Automatic `anthropic-beta` allowlist filtering** & `-YYYYMMDD` → `@YYYYMMDD` normalization | Often forwards unsupported beta flags (HTTP 400) | Manual header config | N/A (routes to 1P/partner pool) | Partial |
-| **Dynamic Intent Auto-Routing (`/auto`)** | **Built-in (`SC-ModelRouter`)** driven per-team by API Product `routing.categories` & `routing.model.*` | Requires custom router / external classifier | Rule/weight routing | `openrouter/auto` (opaque SaaS logic) | Conditional routing rules in SaaS UI |
-| **Zero-Hop Tier Aliases** | **`low` / `medium` / `high`** resolved per API Product (`routing.tier.*`, 0ms hop) | Model alias YAML | Model alias config | Custom presets | Virtual model configs |
-| **Sticky Weighted Canary / A-B Splits** | **Built-in (`routing.canary.rules`)** with deterministic `x-canary-key` / developer bucketing | Weighted load-balancing | Weighted routing | Provider ordering only | Weighted canary in Portkey configs |
-| **Automatic `429`/`5xx` Cross-Provider Failover** | **Full-PostFlow recovery** (preserves costing, budgets, Model Armor & Analytics; even fails over `/v1/messages` → Gemini!) | Retries & fallbacks | Retries & fallbacks | Automatic provider fallback | Automatic fallback |
-| **Prompt & Live-Stream SSE Guardrails** | **Native Google Cloud Model Armor** (`SanitizeUserPrompt` + SSE `<ContinuousScan>true</ContinuousScan>` for PI, Jailbreak, RAI & SDP/PII) | External plugins (Lakera/Presidio); SSE scanning buffers or runs post-stream | Custom middleware plugins | Basic moderation flags | Partner guardrail webhooks (extra network hop) |
-| **Token Quotas & Prompt Surge Protection** | **Native `LLMTokenQuota`** (buffered + `<EventFlow>` SSE) + **`PromptTokenLimit`** + **`SpikeArrest`** | Redis-backed TPM/RPM | Memory/store rate limits | Credit rate limits | Workspace rate limits |
-| **FinOps: Context-Cache & Reasoning Costing** | **Hot-reloadable KVM Rate Card** separating uncached input, cached input, and additive/inclusive thinking tokens | Static GitHub JSON price map (frequently lags new model releases/quirks) | Custom pricing config | Built-in credit billing (with SaaS fee) | Built-in cost tracking |
-| **Hard & Soft Dollar Spend Caps** | **Distributed Micro-Dollar `Quota`** (`429 budget.exceeded`) + `80%` `x-gateway-budget-warning` headers | Postgres-backed virtual key budgets | Custom plugin / store | Credit cap per API key | Budget limits per virtual key |
-| **API Monetization / External Chargeback** | **Native Apigee Monetization** (rate plans, prepaid/postpaid billing, developer portal) | None (internal tracking only) | None | Consumer credit resale | None |
-| **Enterprise REST + MCP Tool Governance** | **Native (`apigee-mcp-gateway` `ParsePayload` per-tool RBAC + REST proxies + API Hub)** | Basic MCP pass-through beta; not a full API gateway | Basic MCP routing | None (LLM-only) | MCP gateway preview; not a REST API gateway |
-| **Observability & OpenTelemetry** | **Shared `DataCapture` + `TraceCapture` (Cloud Trace/OTel) + `PostClientFlow` Cloud Logging → BigQuery** | Callback integrations (Langfuse/OTel) | Prometheus / OTel | Activity logs in SaaS UI | Proprietary SaaS logs + OTel export |
+| **Runtime & Autoscaling** | **Google-managed autoscaling (`99.99%` SLA)** — zero HPA tuning, VMs, or DBs | Customer-tuned K8s HPA + **Postgres/Redis** connection scaling & SSE drain management | Customer-tuned K8s HPA + Go containers & backing store | SaaS-managed multi-tenant scaling | SaaS-managed (or customer K8s HPA in hybrid) |
+| **Data Perimeter & Networking** | **Built-in PSC, VPC-SC, CMEK & Cloud Armor WAAP** | Customer-managed VPC, LB, WAF & DB security | Customer-managed VPC, LB & WAF | Prompts traverse 3P SaaS | Prompts traverse SaaS unless self-hosted |
+| **GCP Upstream Auth** | **Built-in `<GoogleAccessToken>`** (keyless IAM) + `private.*` KVM | Container Workload Identity / SA config | IAM / keys in config | Static keys or OpenRouter credits | Keys stored in Portkey vault |
+| **Multi-Provider SDK Translation** | **Configured via Proxy Mediation** (ready-made in this repo & generated via `apigee-skills`) | **Built-in** Python adapters (100+ providers) | **Built-in** Go adapters | **Built-in** across hosted marketplace | **Built-in** provider adapters |
+| **Routing, Canary & Failover** | **Configured Pattern** driven dynamically by **API Product attributes** | **Built-in** YAML router, retries & fallbacks | **Built-in** weighted & fallback routing | **Built-in** provider ordering & `/auto` | **Built-in** conditional/canary/fallback rules |
+| **Prompt & Live-SSE Guardrails** | **Built-in Model Armor** (`SanitizeUserPrompt` + SSE `<ContinuousScan>`) | 3P guardrail plugins (SSE buffered or post-stream) | Middleware plugins | Moderation flags | External guardrail webhooks |
+| **Token Quotas & Spend Controls** | **Built-in `LLMTokenQuota` / `PromptTokenLimit`** + **Configured** KVM rate card & micro-dollar `Quota` | Redis TPM/RPM + Postgres virtual-key budgets | Rate-limit & budget plugins | Per-key credit limits | Virtual-key rate & budget limits |
+| **External API Monetization** | **Built-in Apigee Monetization** (rate plans, billing, portal) | Internal cost tracking only | Internal tracking | Consumer credit billing | Internal chargeback |
+| **Analytics, Reporting & Dashboards** | **Built-in (`19` metrics × `68` dimensions, `14-month` retention)** + `DataCapture` + Custom Reports + **1-click Looker Studio** + `/stats` Management API + Cloud Trace/Logging | Callback exporters (Langfuse, Prometheus, OTel) + self-managed DB retention | Prometheus / OTel exporters (bring your own TSDB) | Activity & spend logs in SaaS UI | SaaS analytics UI + log/OTel export |
+| **REST + LLM + MCP Unification** | **Single Control Plane** (`operationGroup` + `llmOperationGroup` + `payloadOperationGroup` + API Hub) | LLM-focused (beta MCP pass-through) | LLM-focused (basic MCP) | LLM-only | AI/MCP-focused |
 
 ---
 
-## 3. Eight Areas Where Apigee X Uniquely Shines
+## 4. Accelerating Configuration: API-First Control Plane + Apigee X Skills
 
-### 3.1 Zero-Database Planet-Scale Architecture (No Postgres/Redis Single Point of Failure)
-Self-hosted gateways like LiteLLM sit in the critical path of every AI call while depending on external **PostgreSQL** and **Redis** instances to validate virtual keys, check TPM/RPM counters, and write spend logs. Under bursty agentic workloads (hundreds of parallel subagents streaming SSE simultaneously), database lock contention and connection pool exhaustion routinely cause gateway brownouts.
+Because Apigee X is a general-purpose policy engine, rich behaviors like cross-wire mediation, canary routing, and token-cache FinOps involve multiple XML policies and scripts. What makes this practical — and highly maintainable at scale — is that **everything in Apigee X is declarative and API-driven**:
 
-Apigee X runs a **stateless, multi-zone Google-managed message processor fleet** backed by Apigee's native distributed quota fabric and cached encrypted KVMs (`<ExpiryTimeInSecs>300</ExpiryTimeInSecs>`):
-- **Zero databases to patch, scale, or back up.**
-- **300-second northbound LB + TargetEndpoint streaming timeouts** purpose-built for long-thinking reasoning models and coding agents.
-- **Instant atomic revision rollback** if a policy change ever misbehaves.
-
-### 3.2 Zero-Standing-Key Security Perimeter (`<GoogleAccessToken>` + PSC + VPC-SC)
-With SaaS routers (OpenRouter, Portkey), you upload high-privilege provider API keys to a third-party vendor and send prompts over the public internet. With Apigee X:
-- **Keyless Vertex AI Access:** `ai-gateway-v1` authenticates to Gemini, Anthropic Claude on Vertex, Vertex Embeddings, and Model Armor using Apigee's native `<GoogleAccessToken>` bound to a least-privilege GCP Service Account (`apigee-ai-gateway-sa`). There are **zero API keys or service account JSON files** to leak or rotate.
-- **Trace-Masked External Keys:** When routing to direct 1P providers (`openai/*`, `anthropic-1p/*`, `mistral/*`, `deepseek/*`, `azure/*`), `KVM-GetExternalProviderKeys` loads secrets strictly into `private.*` variables — so Apigee **automatically redacts them** from Debug/Trace sessions and logs.
-- **Client Credential Stripping:** `AM-RemoveAuthorization` strips caller `Authorization`, `x-apikey`, `x-api-key`, `api-key`, and `x-goog-api-key` headers before any upstream hop.
-
-### 3.3 True Polyglot Wire Mediation (Every SDK Works Natively)
-Most gateways force every team to rewrite their applications around the OpenAI SDK. `ai-gateway-v1` is genuinely polyglot — teams keep their native SDKs while gaining cross-provider portability:
+- **Git-Native Bundles:** Every proxy is plain XML and JavaScript files — reviewable in pull requests, lintable offline, and deployed as immutable, rollback-ready revisions.
+- **100% REST API Control Plane:** API Products, model/tool entitlements, quotas, routing attributes, encrypted KVMs, Developers, Apps, and Debug/Trace sessions are all standard Google Cloud REST APIs (`apigee.googleapis.com/v1/...`) and Terraform resources.
 
 ```mermaid
 flowchart LR
-    subgraph WireIn["Client Wire Formats Accepted"]
-        W1["OpenAI Chat Completions<br/>POST /v1/chat/completions"]
-        W2["OpenAI Responses API<br/>POST /v1/responses"]
-        W3["OpenAI Embeddings API<br/>POST /v1/embeddings"]
-        W4["Gemini Native API<br/>POST /models/{m}:generateContent<br/>:streamGenerateContent?alt=sse"]
-        W5["Anthropic Messages API<br/>POST /v1/messages"]
-    end
+    Intent["Requirements, Terraform<br/>& GitOps Pipelines"] --> Skills["Apigee X Skills (apigee-skills)<br/>• apigee-x-provisioning<br/>• apigee-ai-gateway<br/>• apigee-mcp-gateway<br/>• apigee-proxy-builder<br/>• apigee-proxy-lifecycle"]
 
-    GW["Apigee X<br/>ai-gateway-v1 (/ai/v1)"]
+    Skills -->|"Scaffold & Strict Lint<br/>(0 errors, 0 warnings)"| Bundle["Declarative Proxy Bundles<br/>XML Policies · JS Mediators · Targets<br/>(ai-gateway-v1, bigquery-mcp)"]
+    Skills -->|"Apigee Management API<br/>& Terraform"| Control["API-Driven Control Plane<br/>API Products · Encrypted KVMs<br/>Model Armor · Developers & Apps"]
 
-    subgraph Upstreams["Governed Upstreams"]
-        U1["Vertex AI Gemini<br/>(Keyless IAM)"]
-        U2["Anthropic Claude on Vertex<br/>(Keyless IAM + Beta Filter)"]
-        U3["Vertex AI Embeddings<br/>(text-embedding-005)"]
-        U4["Direct 1P Upstreams<br/>OpenAI · Anthropic 1P · Mistral<br/>DeepSeek · Azure OpenAI"]
-    end
-
-    WireIn --> GW --> Upstreams
+    Bundle --> Runtime["Apigee X Runtime (99.99% SLA)<br/>Zero-Redeploy Day-2 Governance"]
+    Control -->|"Hot-Updated via API"| Runtime
 ```
 
-- **OpenAI SDK → Anthropic Claude (including Tool Calling!):** Translates `messages`, `system`/`developer` roles, `tools[]`, `tool_choice`, assistant `tool_calls[]`, and `role: "tool"` results into Anthropic `tools`, `tool_use`, and `tool_result` blocks (and streams `input_json_delta` back as OpenAI `chat.completion.chunk` `tool_calls` deltas!).
-- **Google GenAI SDK → Anthropic Claude:** Call `/ai/v1/models/claude-haiku-4-5:generateContent` (or `/models/auto:streamGenerateContent?alt=sse` when `/auto` picks Claude) and receive valid Gemini `candidates` / `usageMetadata` responses!
-- **Claude Code / Anthropic SDK → Vertex AI Hygiene:** Automatically normalizes `-YYYYMMDD` model suffixes to `@YYYYMMDD` and strips 1P-only `anthropic-beta` flags (like `prompt-caching-2024-07-31`) that otherwise cause Vertex AI HTTP `400` failures.
+### Building & Operating Faster with `apigee-skills`
+Teams can deploy this repository directly via Terraform (`./scripts/setup.sh`) or pair an AI coding assistant (Google Antigravity, Gemini CLI, Claude Code) with the **Apigee X Skills (`apigee-skills`)** to generate, customize, and operate configurations automatically:
 
-### 3.4 Live-Stream SSE Guardrails (`Model Armor` + `<ContinuousScan>`)
-In standalone gateways, "guardrails" typically mean calling an external REST webhook. For SSE streaming, that forces an ugly choice: **buffer the entire LLM response** before scanning (ruining Time-to-First-Token) or **stream unchecked tokens to the user** and log violations after the damage is done.
-
-Apigee X executes `SanitizeModelResponse` **inside `<EventFlow content-type="text/event-stream">`** with `<ContinuousScan>true</ContinuousScan>`:
-- **Pre-LLM (`SUP-UserPrompt`):** Blocks prompt injection, jailbreaks, malicious URIs, and RAI violations before spending a single LLM token.
-- **Mid-Stream (`SMR-SanitizeModelResponseSSE`):** Scans text deltas incrementally over low-latency Google-internal gRPC as SSE chunks flow through Apigee, halting leaked PII (via Cloud Sensitive Data Protection) or toxic output mid-stream before downstream token/analytics steps run.
-
-### 3.5 Zero-Redeploy Productized Governance (`API Products` as Control Plane)
-In LiteLLM or Bifrost, changing which team can access a frontier model, adjusting canary weights, or changing `/auto` routing rules typically edits a central `config.yaml` or custom database table.
-
-In `ai-gateway-v1`, **the proxy bundle is completely stateless policy machinery**, while **business policy lives on Apigee API Products**:
-- **Entitle or revoke models per persona** via `llmOperationGroup` (`Engineering` gets `gemini-4-carbon` + `claude-sonnet-5`; `Support` gets `gemini-3.5-flash-lite`).
-- **Customize `/auto` routing per persona** (`routing.categories`, `routing.category_descriptions`, `routing.model.coding`, `routing.model.simple`) — two teams calling `"model": "auto"` on the exact same `/ai/v1/v1/chat/completions` endpoint automatically land on different models!
-- **Roll out new models safely via Sticky Canary (`routing.canary.rules`)** — shift `10%` → `50%` → `100%` of traffic from `gemini-3.5-flash` to a new model (even cross-provider!) with deterministic `x-canary-key` / developer stickiness and **zero proxy redeployment**.
-
-### 3.6 Exact Multi-Provider FinOps & Token Accounting
-Naive gateways routinely miscalculate LLM spend by `5x–60x` because providers report cached tokens and reasoning/thinking tokens differently:
-- **Vertex AI OpenAI endpoint** reports `completion_tokens` (visible text only) **separately** from `completion_tokens_details.reasoning_tokens` (`total_tokens = prompt + completion + reasoning`), whereas **OpenAI 1P** includes `reasoning_tokens` **inside** `completion_tokens`.
-- **Anthropic Claude** reports `input_tokens` as **uncached input only** (requiring `input_tokens + cache_read_input_tokens + cache_creation_input_tokens`), whereas **Gemini** and **OpenAI** include cached tokens inside `promptTokenCount` / `prompt_tokens`.
-
-`ai-gateway-v1` normalizes all of these accurately in both buffered (`CalculateCost.js`) and streaming (`StreamMetrics.js`, `FormatClaudeStream.js`) flows against a single hot-reloadable KVM rate card (`apigee/config/rate_card.json`), then enforces **hard micro-dollar budgets** (`QC-EnforceBudgetLimit` → HTTP `429 budget.exceeded`) and **soft 80% warning headers** (`x-gateway-budget-warning: true`).
-
-### 3.7 Full-PostFlow Cross-Provider Failover
-In standard proxy configurations, catching an upstream `429` or `503` inside a fault handler short-circuits normal response processing — meaning fallback responses bypass cost calculation, budget deduction, Model Armor scanning, and analytics.
-
-`ai-gateway-v1` configures buffered targets with `success.codes = 1xx,2xx,3xx,429,5xx` and executes `JS-PrepFallback` → `SC-FallbackModel` → `AM-ApplyFallbackResponse` → `JS-ApplyFallbackShape` **in-band**:
-- Every recovered response runs through **100% of `PostFlow`** (`JS-CalculateCost`, `QC-DeductBudget`, `LTQ-TokenCount`, `SMR-SanitizeModelResponse`, `DC-ModelAnalytics`, `TC-AIGatewayTrace`, and `AM-SetResponseHeaders`).
-- Even if an **Anthropic `/v1/messages`** call hits an upstream `429`/`503`, `ai-gateway-v1` fails over to **Vertex AI Gemini** and wraps the response back into valid **Anthropic Messages JSON** so the caller's Anthropic SDK never breaks!
-
-### 3.8 Unified Governance Across LLMs + MCP Agent Tools + REST APIs
-Modern AI agents don't stop at chat completions — they invoke **MCP (Model Context Protocol) tool servers** and internal **REST APIs**. Deploying a standalone LLM gateway creates split-brain security: one tool for model keys/logs, and a completely separate API gateway for MCP and REST backends.
-
-On Apigee X, **one Developer App key** and **one observability plane** govern:
-1. **Multi-provider LLMs** (`ai-gateway-v1`, `vertex-ai-v1`, `anthropic-v1`)
-2. **Enterprise MCP Tool Servers — shipped live in this repo via `bigquery-mcp` (`/bigquery/mcp`):**
-   - Connects directly to Google Cloud's Managed BigQuery MCP Server (`https://bigquery.googleapis.com/mcp`) via keyless `<GoogleAccessToken>` IAM — zero MCP containers to run!
-   - Uses native `ParsePayload` (`<Protocol>MCP</Protocol>`) + `payloadOperationGroup` API Products (`bigquery-mcp-product`) to allow read-only discovery & `execute_sql_readonly` while **blocking mutating `execute_sql` and `cancel_job` at the gateway perimeter**, plus argument limits (`pageSize <= 100` returned as structured MCP `isError: true`) and keyless `initialize` handshakes.
-3. **Core Enterprise REST/gRPC/GraphQL APIs** + **Google Cloud API Hub** discovery.
+1. **`apigee-x-provisioning`** — Provisions Apigee X, PSC networking, HTTPS Load Balancer (`timeout_sec = 300`), IAM, Model Armor templates, and API Hub with Terraform.
+2. **`apigee-ai-gateway` (`scaffold_ai_gateway.py`)** — Scaffolds multi-provider AI Gateway bundles, dedicated `-stream-target` SSE endpoints, OpenAI/Claude/Gemini mediation scripts, KVM `rate_card.json`, and matching `llmOperationGroup` API Products from declarative flags (`--claude --openai --auto-route --canary --fallback-model --cost --budget --armor-region`).
+3. **`apigee-mcp-gateway` (`scaffold_mcp_proxy.py`)** — Scaffolds MCP proxies (such as [`bigquery-mcp`](../apigee/proxies/bigquery-mcp)) with `ParsePayload`, keyless handshakes, method allowlists, argument guardrails, and per-persona `payloadOperationGroup` API Products.
+4. **`apigee-proxy-builder` (`recommend_policies.py`, `validate_bundle.py --strict`)** — Recommends protections in plain English and validates every policy, condition, and `<EventFlow>` constraint offline before deployment.
+5. **`apigee-proxy-lifecycle` (`apigee_ctl.py`, `bundle_edit.py`)** — Automates Day-2 updates over the Apigee Management API **without redeploying proxies**:
+   - Refresh model pricing live in KVM (`kvm-put ai-gateway-config rate-card`).
+   - Adjust model allowlists, `/auto` targets, quotas, or canary weights (`product-apply`).
+   - Diff live revisions, capture trace sessions, and roll back revisions in seconds.
 
 ---
 
-## 4. When to Choose What (Honest Guidance)
+## 5. Choosing the Right Fit
 
-| Scenario | Best Fit |
+| Use Case | Recommended Architecture |
 |---|---|
-| Solo developer or hackathon prototype needing instant access to 100+ niche OSS weights with a credit card | **OpenRouter** |
-| Small startup without Google Cloud footprint wanting a quick Docker container for OpenAI key rotation | **LiteLLM** or **Bifrost** |
-| **Enterprise AI platform, regulated workloads (FSI, Healthcare, Public Sector, Telco, Retail), coding-agent gateways, multi-team chargeback, or organizations building on Vertex AI + multi-cloud LLMs + MCP** | **Apigee X (`ai-gateway-v1`)** |
+| Rapid prototyping or individual developers wanting instant access to 100+ hosted models with a single credit card | **OpenRouter** |
+| Small teams without an Apigee footprint needing a lightweight self-hosted container to normalize OpenAI SDK calls across multiple providers | **LiteLLM** or **Bifrost** |
+| Teams looking for a turnkey SaaS prompt-observability & routing dashboard and comfortable routing requests through a third-party cloud | **Portkey** |
+| **Enterprise AI & Agent platforms, regulated workloads (FSI, Healthcare, Public Sector, Telco, Retail), Vertex AI + multi-cloud standardization, external API monetization, or unified governance across REST APIs, LLMs, and MCP servers** | **Apigee X (`ai-gateway-v1` + `bigquery-mcp`)** |
 
 ---
 
-## 5. One-Line SDK Migration Examples
+## 6. SDK & Agent Quick Migration
 
-Once deployed, point any existing SDK or coding agent at `ai_gateway_url` (`https://<gateway-host>/ai/v1`):
+Once deployed via `./scripts/setup.sh`, point existing SDKs and coding agents at your Apigee X endpoints with a single Developer App API key:
 
-### OpenAI Python SDK (Chat, Auto-Routing, Responses & Embeddings)
+### OpenAI Python SDK (Chat, Auto-Routing, Claude Mediation, Responses & Embeddings)
 ```python
 from openai import OpenAI
 
@@ -158,26 +146,24 @@ client = OpenAI(
     api_key="<apigee-api-key>",
 )
 
-# 1. Dynamic intent auto-routing ("auto" -> Flash-Lite or Flash/Claude per API Product)
+# 1. Dynamic intent auto-routing ("auto" resolved per API Product attributes)
 chat = client.chat.completions.create(
     model="auto",
     messages=[{"role": "user", "content": "Write a thread-safe LRU cache in Go."}],
 )
 
-# 2. Call Anthropic Claude through the OpenAI SDK (with full tool_calls mediation!)
+# 2. Call Anthropic Claude on Vertex through the OpenAI SDK
 claude_chat = client.chat.completions.create(
     model="claude-haiku-4-5",
     messages=[{"role": "user", "content": "Summarize zero-trust networking in 2 bullets."}],
 )
 
-# 3. OpenAI Responses API
+# 3. OpenAI Responses API & Embeddings API
 resp = client.responses.create(
     model="low",
     instructions="Be concise.",
     input="Explain Private Service Connect in one sentence.",
 )
-
-# 4. OpenAI Embeddings API (transparently mediated to Vertex text-embedding-005)
 emb = client.embeddings.create(
     model="text-embedding-3-small",
     input=["Apigee X AI Gateway", "Model Armor SSE guardrails"],
@@ -219,24 +205,47 @@ resp = client.models.generate_content(
 )
 ```
 
+### MCP Agents (`bigquery-mcp` — Gemini CLI, Antigravity, Claude Code)
+```json
+{
+  "mcpServers": {
+    "bigquery": {
+      "httpUrl": "https://<gateway-host>/bigquery/mcp",
+      "headers": {
+        "x-apikey": "<apigee-api-key>"
+      }
+    }
+  }
+}
+```
+
 ---
 
-## 6. BigQuery FinOps & Latency (TTFT) Analytics Recipe
+## 7. Analytics API & BigQuery FinOps Recipes
 
-Because `ML-CloudLogging` writes structured JSON telemetry for every buffered, SSE streaming, and fault transaction to `projects/<PROJECT_ID>/logs/apigee`, you can route logs into BigQuery with a single Cloud Logging sink — **replacing external observability databases completely**:
+### Query Aggregated LLM Metrics Directly via the Apigee Stats Management API
+Build custom internal dashboards or chargeback scripts without standing up an external analytics database by querying built-in and `DataCapture` dimensions/metrics directly:
+
+```bash
+curl -sS -H "Authorization: Bearer $(gcloud auth print-access-token)" \
+  "https://apigee.googleapis.com/v1/organizations/${PROJECT_ID}/environments/dev/stats/dc_model_name,api_product,developer_app?select=sum(message_count),avg(total_response_time),sum(dc_prompt_token_count),sum(dc_candidates_token_count),sum(dc_total_token_count)&timeRange=01/01/2026%2000:00~12/31/2026%2023:59"
+```
+
+### Stream Full Audit Logs (`ML-CloudLogging`) to BigQuery
+Because `ML-CloudLogging` (`PostClientFlow`) writes structured JSON telemetry for every buffered, SSE streaming, and fault transaction to `projects/<PROJECT_ID>/logs/apigee`, a single Cloud Logging sink streams per-request FinOps and TTFT latency metrics directly into BigQuery:
 
 ```bash
 gcloud logging sinks create apigee-ai-gateway-bq \
   "bigquery.googleapis.com/projects/${PROJECT_ID}/datasets/apigee_ai_telemetry" \
-  --log-filter="logName=\"projects/${PROJECT_ID}/logs/apigee\" AND jsonPayload.apiProxyName=\"ai-gateway-v1\""
+  --log-filter="logName=\"projects/${PROJECT_ID}/logs/apigee\""
 ```
 
-**Sample BigQuery FinOps & SLO Query (Spend, Cache Savings, Fallback Rate & p95 TTFT by Team/Model):**
 ```sql
 SELECT
+  jsonPayload.apiProxyName AS proxy_name,
   jsonPayload.apiProduct AS api_product,
   jsonPayload.userEmail AS developer_email,
-  jsonPayload.model AS resolved_model,
+  COALESCE(jsonPayload.model, jsonPayload.mcpOperation) AS model_or_mcp_tool,
   jsonPayload.targetProvider AS provider,
   COUNT(*) AS requests,
   SUM(SAFE_CAST(jsonPayload.promptTokens AS INT64)) AS prompt_tokens,
@@ -249,7 +258,6 @@ SELECT
     - SAFE_CAST(jsonPayload.targetSentStartTimeEpoch AS INT64), 100
   )[OFFSET(95)] AS p95_ttft_ms
 FROM `apigee_ai_telemetry.apigee_*`
-WHERE jsonPayload.apiProxyName = 'ai-gateway-v1'
-GROUP BY 1, 2, 3, 4
-ORDER BY total_cost_usd DESC;
+GROUP BY 1, 2, 3, 4, 5
+ORDER BY total_cost_usd DESC, requests DESC;
 ```
