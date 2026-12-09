@@ -1,8 +1,8 @@
 # Apigee X AI Gateway Quickstart (Terraform)
 
-A customer-shareable, end-to-end Terraform repository that provisions **Apigee X** (non-peered / Private Service Connect), a dedicated **Proxy Runtime Service Account**, **Model Armor** prompt & live-SSE response sanitization templates, **Environment KVMs** (FinOps model rate card + encrypted external provider keys), shared **Data Collectors**, a **Custom LLM Consumption Report**, **API Products** (with per-model `LLMTokenQuota`, micro-dollar spend caps, dynamic `/auto` routing, canary splits, and automatic failover), **Developer**, **Developer App**, and deploys **four production-ready AI & MCP Gateway proxies**:
+End-to-end Terraform quickstart that provisions **Apigee X** (non-peered / Private Service Connect), a dedicated **Proxy Runtime Service Account**, **Model Armor** prompt & live-SSE response sanitization templates, **Environment KVMs** (FinOps model rate card + encrypted external provider keys), shared **Data Collectors**, a **Custom LLM Consumption Report**, **API Products** (with per-model `LLMTokenQuota`, micro-dollar spend caps, dynamic `/auto` routing, canary splits, and automatic failover), **Developer**, **Developer App**, and deploys **four AI & MCP Gateway proxies**:
 
-1. **`ai-gateway-v1` (`/ai/v1`) — Flagship Universal Multi-Provider AI Gateway**
+1. **`ai-gateway-v1` (`/ai/v1`) — Multi-Provider AI Gateway**
    - **Polyglot Wire Compatibility:** OpenAI `/v1/chat/completions` (buffered, SSE, and full bidirectional `tools`/`tool_calls` ↔ Claude `tool_use` mediation), OpenAI `/v1/responses`, OpenAI `/v1/embeddings`, Gemini native (`/models/{m}:generateContent` & `:streamGenerateContent?alt=sse`), Anthropic Messages (`/v1/messages` & `/messages` with automatic Vertex `anthropic-beta` filtering), `GET /v1/models`, and `GET /api/hello`.
    - **Multi-Provider Upstreams:** Keyless GCP IAM (`<GoogleAccessToken>`) to **Vertex AI Gemini**, **Anthropic Claude on Vertex**, and **Vertex Embeddings**, plus pluggable direct 1P targets for **OpenAI**, **Anthropic 1P**, **Mistral**, **DeepSeek**, and **Azure OpenAI** via encrypted KVM (`ai-gateway-provider-keys`).
    - **Smart Routing & Release Engineering:** Product-driven `/models/auto` & `"model": "auto"` intent classification, zero-hop tier aliases (`low`, `medium`, `high`), sticky weighted canary splits (`routing.canary.rules`), and full-`PostFlow` automatic `429`/`5xx` failover (including cross-provider Anthropic `/v1/messages` → Gemini failover).
@@ -54,7 +54,7 @@ flowchart LR
 | **Model Armor** | `apigee-sanitize-user-prompt`, `apigee-sanitize-model-response` | Blocks prompt injection, jailbreaks, RAI violations, and malicious URIs on requests, and blocks RAI + SDP violations on buffered and SSE streaming responses (`<ContinuousScan>true</ContinuousScan>`) |
 | **BigQuery Sample** | `ai_gateway_sample.model_catalog_benchmark` | Sample BigQuery dataset and benchmark view provisioned automatically for immediate `bigquery-mcp` SQL verification |
 | **Environment KVMs** | `ai-gateway-config` (`rate-card`), `ai-gateway-provider-keys` | Seeds per-million-token USD pricing (`apigee/config/rate_card.json`) and prepares an encrypted store for optional 1P provider API keys |
-| **Universal AI Proxy** | `ai-gateway-v1` (`/ai/v1`) | 17 dedicated buffered & SSE `TargetEndpoint`s across OpenAI, Gemini, Anthropic Claude, Embeddings, Responses, `/auto` routing, tiers, canary, failover, costing, budgets, and OTel |
+| **Multi-Provider AI Proxy** | `ai-gateway-v1` (`/ai/v1`) | 17 dedicated buffered & SSE `TargetEndpoint`s across OpenAI, Gemini, Anthropic Claude, Embeddings, Responses, `/auto` routing, tiers, canary, failover, costing, budgets, and OTel |
 | **Vertex AI Proxy** | `vertex-ai-v1` (`/vertex/v1`) | Lightweight provider-native buffered and SSE streaming gateway for Vertex AI Gemini |
 | **Anthropic Proxy** | `anthropic-v1` (`/anthropic/v1`) | Provider-native Anthropic Messages API and Vertex `:rawPredict` / `:streamRawPredict` gateway |
 | **BigQuery MCP Proxy** | `bigquery-mcp` (`/bigquery/mcp`) | Enterprise MCP Tools Gateway fronting `https://bigquery.googleapis.com/mcp` with `ParsePayload`, per-tool RBAC, `pageSize` guardrails, and OAuth PRM |
@@ -113,7 +113,7 @@ flowchart LR
 
 ## Sample Requests
 
-### 1. Universal Multi-Provider AI Gateway (`ai-gateway-v1` — `/ai/v1`)
+### 1. Multi-Provider AI Gateway (`ai-gateway-v1` — `/ai/v1`)
 
 **OpenAI Chat Completions with Dynamic Auto-Routing (`"model": "auto"`):**
 ```bash

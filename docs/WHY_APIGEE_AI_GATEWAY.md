@@ -5,7 +5,7 @@ As organizations scale from single-model prototypes to multi-provider AI platfor
 
 These tools solve different layers of the stack:
 - **Standalone LLM routers** focus on quick developer onboarding with pre-packaged OpenAI SDK adapters and YAML/SaaS routing rules.
-- **Apigee X** provides a **managed, planet-scale API, AI, and MCP control plane** where native Google Cloud security, streaming guardrails, token quotas, and MCP authorization combine with **composable, API-driven proxy configurations**.
+- **Apigee X** provides a **managed API, AI, and MCP control plane** where native Google Cloud security, streaming guardrails, token quotas, and MCP authorization combine with **composable, API-driven proxy configurations**.
 
 This guide covers Apigee X's built-in platform capabilities, what you configure in Apigee, how it compares to standalone gateways, and how **Apigee's API-first model + Apigee X Skills (`apigee-skills`)** simplify building and operating those configurations.
 
@@ -47,7 +47,7 @@ Standalone OSS proxies typically require deploying and maintaining a separate ob
 - **Custom AI & Business Attributes via `DataCapture`:** Extend built-in analytics with typed **Data Collectors** (`STRING` for custom dimensions like resolved model, tenant ID, cost center, or MCP tool; `INTEGER`/`FLOAT` for custom metrics like prompt, cached, candidate, thinking, and total tokens) captured in buffered flows and live SSE `<EventFlow>` ([`terraform/analytics.tf`](../terraform/analytics.tf)).
 - **Custom Reports, One-Click Looker Studio (Data Studio) & Management API Dashboards:**
   - **Custom Reports:** Combine built-in dimensions (`api_product`, `developer_app`, `developer_email`) with `DataCapture` metrics (`sum(dc_total_token_count)`) in the Apigee UI or via the `/reports` REST API (provisioned automatically in [`terraform/analytics.tf`](../terraform/analytics.tf)).
-  - **One-Click Looker Studio Integration:** Export any Custom Report directly into **Looker Studio (Data Studio)** with one click from the Apigee Console for executive FinOps and chargeback reporting — zero ETL required.
+  - **One-Click Looker Studio Integration:** Export any Custom Report directly into **Looker Studio (Data Studio)** with one click from the Apigee Console for FinOps and chargeback reporting — zero ETL required.
   - **Custom Dashboards via Management APIs:** Query aggregated stats and time-series directly over the **Apigee Stats API** (`GET /v1/organizations/{org}/environments/{env}/stats/{dimensions}`) to power internal developer portals, custom BI dashboards, or billing jobs, complemented by **`TraceCapture` (Cloud Trace / OpenTelemetry)** and **`PostClientFlow` `MessageLogging`**.
 
 ---
@@ -77,10 +77,10 @@ Apigee X separates **native platform primitives** from **composable proxy and AP
 
 | Dimension | Apigee X (`ai-gateway-v1` + `bigquery-mcp`) | LiteLLM (Self-Hosted OSS) | Bifrost (Self-Hosted OSS) | OpenRouter (SaaS) | Portkey (SaaS / Hybrid) |
 |---|---|---|---|---|---|
-| **Runtime & Autoscaling** | **Google-managed autoscaling (`99.99%` SLA)** — zero HPA tuning, VMs, or DBs | Customer-tuned K8s HPA + **Postgres/Redis** connection scaling & SSE drain management | Customer-tuned K8s HPA + Go containers & backing store | SaaS-managed multi-tenant scaling | SaaS-managed (or customer K8s HPA in hybrid) |
-| **Data Perimeter & Networking** | **Built-in PSC, VPC-SC, CMEK & Cloud Armor WAAP** | Customer-managed VPC, LB, WAF & DB security | Customer-managed VPC, LB & WAF | Prompts traverse 3P SaaS | Prompts traverse SaaS unless self-hosted |
+| **Runtime & Autoscaling** | **Google-managed autoscaling (`99.99%` SLA)** — zero HPA tuning, VMs, or DBs | Self-managed K8s HPA + **Postgres/Redis** connection scaling & SSE drain management | Self-managed K8s HPA + Go containers & backing store | SaaS-managed multi-tenant scaling | SaaS-managed (or self-managed K8s HPA in hybrid) |
+| **Data Perimeter & Networking** | **Built-in PSC, VPC-SC, CMEK & Cloud Armor WAAP** | Self-managed VPC, LB, WAF & DB security | Self-managed VPC, LB & WAF | Prompts traverse 3P SaaS | Prompts traverse SaaS unless self-hosted |
 | **GCP Upstream Auth** | **Built-in `<GoogleAccessToken>`** (keyless IAM) + `private.*` KVM | Container Workload Identity / SA config | IAM / keys in config | Static keys or OpenRouter credits | Keys stored in Portkey vault |
-| **Multi-Provider SDK Translation** | **Configured via Proxy Mediation** (ready-made in this repo & generated via `apigee-skills`) | **Built-in** Python adapters (100+ providers) | **Built-in** Go adapters | **Built-in** across hosted marketplace | **Built-in** provider adapters |
+| **Multi-Provider SDK Translation** | **Configured via Proxy Mediation** (included in this repo & generated via `apigee-skills`) | **Built-in** Python adapters (100+ providers) | **Built-in** Go adapters | **Built-in** across hosted marketplace | **Built-in** provider adapters |
 | **Routing, Canary & Failover** | **Configured Pattern** driven dynamically by **API Product attributes** | **Built-in** YAML router, retries & fallbacks | **Built-in** weighted & fallback routing | **Built-in** provider ordering & `/auto` | **Built-in** conditional/canary/fallback rules |
 | **Prompt & Live-SSE Guardrails** | **Built-in Model Armor** (`SanitizeUserPrompt` + SSE `<ContinuousScan>`) | 3P guardrail plugins (SSE buffered or post-stream) | Middleware plugins | Moderation flags | External guardrail webhooks |
 | **Token Quotas & Spend Controls** | **Built-in `LLMTokenQuota` / `PromptTokenLimit`** + **Configured** KVM rate card & micro-dollar `Quota` | Redis TPM/RPM + Postgres virtual-key budgets | Rate-limit & budget plugins | Per-key credit limits | Virtual-key rate & budget limits |
@@ -128,7 +128,7 @@ Teams can deploy this repository directly via Terraform (`./scripts/setup.sh`) o
 |---|---|
 | Rapid prototyping or individual developers wanting instant access to 100+ hosted models with a single credit card | **OpenRouter** |
 | Small teams without an Apigee footprint needing a lightweight self-hosted container to normalize OpenAI SDK calls across multiple providers | **LiteLLM** or **Bifrost** |
-| Teams looking for a turnkey SaaS prompt-observability & routing dashboard and comfortable routing requests through a third-party cloud | **Portkey** |
+| Teams looking for a managed SaaS prompt-observability & routing dashboard and comfortable routing requests through a third-party cloud | **Portkey** |
 | **Enterprise AI & Agent platforms, regulated workloads (FSI, Healthcare, Public Sector, Telco, Retail), Vertex AI + multi-cloud standardization, external API monetization, or unified governance across REST APIs, LLMs, and MCP servers** | **Apigee X (`ai-gateway-v1` + `bigquery-mcp`)** |
 
 ---

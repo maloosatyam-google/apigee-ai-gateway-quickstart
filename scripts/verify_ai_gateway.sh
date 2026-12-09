@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# End-to-End Verification Suite for the Flagship Apigee X AI Gateway (ai-gateway-v1)
+# End-to-End Verification Suite for Apigee X AI Gateway (ai-gateway-v1)
 # Automatically records structured telemetry and generates an interactive HTML report (reports/test-report.html).
 set -euo pipefail
 
