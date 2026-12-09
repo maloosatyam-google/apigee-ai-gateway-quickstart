@@ -13,7 +13,7 @@ End-to-end Terraform quickstart that provisions **Apigee X** (non-peered / Priva
    - Connects AI agents (Gemini CLI, Antigravity, Claude Code/Desktop, ADK) to **Google Cloud's Managed BigQuery MCP Server (`https://bigquery.googleapis.com/mcp`)** using keyless `<GoogleAccessToken>` IAM (`roles/bigquery.jobUser` + `roles/bigquery.dataViewer`).
    - Enforces **JSON-RPC 2.0 MCP protocol hygiene** (`ParsePayload`, keyless `initialize`/`ping` handshake, `-32601` method allowlist), **per-tool RBAC** via `payloadOperationGroup` (allowing read-only discovery & `execute_sql_readonly` while blocking mutating `execute_sql` and `cancel_job` at the gateway), **per-tool quotas**, **argument guardrails** (`pageSize <= 100` returned as structured MCP `isError: true`), OAuth Protected Resource Metadata (`/.well-known/oauth-protected-resource/bigquery/mcp`), and structured Cloud Logging.
 
-> **Evaluating Apigee X vs. LiteLLM, Bifrost, OpenRouter, or Portkey?** Read **[docs/WHY_APIGEE_AI_GATEWAY.md](docs/WHY_APIGEE_AI_GATEWAY.md)** for an architectural comparison of Apigee X's built-in platform capabilities, configurable gateway patterns, and API-first automation with Apigee Skills.
+> See **[docs/WHY_APIGEE_AI_GATEWAY.md](docs/WHY_APIGEE_AI_GATEWAY.md)** for a capability overview and architectural comparison with LiteLLM, Bifrost, OpenRouter, and Portkey.
 
 ---
 
